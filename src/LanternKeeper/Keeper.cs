@@ -47,8 +47,25 @@ public class LanternKeeperNpc : MonoBehaviour
     private Vector3 _idleLook;
     private float _nextIdleLook;
 
+    /// The keeper in the current level, if any (every player has one once he spawns).
+    internal static LanternKeeperNpc Current;
+
+    private void OnDestroy()
+    {
+        if (Current == this) Current = null;
+    }
+
+    internal bool HasCrucifixOnCounter()
+    {
+        Vector3 spot = CounterDisplaySpot;
+        foreach (CrucifixItem c in FindObjectsByType<CrucifixItem>(FindObjectsSortMode.None))
+            if (c && Vector3.Distance(c.transform.position, spot) < 0.8f) return true;
+        return false;
+    }
+
     private void Awake()
     {
+        Current = this;
         BuildBody();
         BuildCounter();
         var col = gameObject.AddComponent<CapsuleCollider>();

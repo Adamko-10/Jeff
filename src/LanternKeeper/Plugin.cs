@@ -39,6 +39,7 @@ public class Plugin : BaseUnityPlugin
         Sfx.Build();
         KeeperFactory.Build();
         CrucifixFactory.TryBuild("plugin start");
+        KeeperCommands.Register();
 
         var runner = new GameObject("Lantern Keeper Runner");
         DontDestroyOnLoad(runner);

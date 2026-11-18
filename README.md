@@ -16,6 +16,11 @@ A tall, quiet shopkeeper with an old lantern for a head now runs a counter in th
 
 He stands with his back to a wall near the checkout, looks at whoever comes close, waves, and gestures at his counter now and then. While the team owns fewer than 2 crucifixes, there is a new one on his counter at every shop visit.
 
+## Chat commands
+
+- `/keeper` tells you if the keeper is in this level, how far away he is, and if there's a crucifix on his counter.
+- `/keeper tp` takes you straight to his counter.
+
 ## Config
 
 `BepInEx/config/Adamko10.LanternKeeper.cfg`

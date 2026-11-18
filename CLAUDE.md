@@ -30,6 +30,9 @@ Adam's global rules (`~/.claude/CLAUDE.md`) apply; this file holds what's specif
   close, gestures at the counter now and then.
 - `ShopSpawner.cs` (host): when the shop has loaded, finds a wall spot 4-18 m from the checkout with room for the
   counter and a customer, spawns the keeper and puts a crucifix on the counter (if the team owns < MaxOwned).
+- `KeeperCommands.cs` (Adam asked 2026-11-18 for a way to check if the keeper spawned and teleport to him): chat
+  commands in normal chat (REPOLib, not debug-only): `/keeper` = is he here, how far, crucifix on the counter;
+  `/keeper tp` = puts you at his counter facing him. Results also go to the log.
 - `Sfx.cs`: synthesized sounds (chime, choir swell, banish boom, stun hit, fizzle, crumble, the keeper's hum).
 - Icon: `icon.png` from `tools/icon/make_icon.js` (pixel art, Adam's style; 64x64 x4).
 

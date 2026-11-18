@@ -13,15 +13,23 @@ public class ShopSpawner : MonoBehaviour
     private LevelGenerator _doneFor;
     private float _wait;
 
+    /// What happened at the last shop, for /keeper (host only; empty until the shop has loaded).
+    internal static string LastResult = "";
+
     private void Update()
     {
         if (!SemiFunc.RunIsShop() || !LevelGenerator.Instance || !LevelGenerator.Instance.Generated)
         {
             _wait = 0f;
+            if (_doneFor != LevelGenerator.Instance) LastResult = "";
             return;
         }
         if (_doneFor == LevelGenerator.Instance) return;
-        if (!SemiFunc.IsMasterClientOrSingleplayer()) return;
+        if (!SemiFunc.IsMasterClientOrSingleplayer())
+        {
+            LastResult = "The host's game decides where he goes; he hasn't arrived on yours yet.";
+            return;
+        }
         if (!GameDirector.instance || GameDirector.instance.currentState != GameDirector.gameState.Main) return;
 
         _wait += Time.deltaTime;
@@ -34,6 +42,7 @@ public class ShopSpawner : MonoBehaviour
         }
         catch (System.Exception e)
         {
+            LastResult = "Something went wrong setting up his shop (see the log).";
             Plugin.Log.LogError("Couldn't set up the keeper's shop: " + e);
         }
     }
@@ -61,9 +70,11 @@ public class ShopSpawner : MonoBehaviour
         GameObject keeper = NetworkPrefabs.SpawnNetworkPrefab(KeeperFactory.Ref, pos, rot);
         if (!keeper)
         {
+            LastResult = "Spawning him failed (see the log).";
             Plugin.Log.LogError("Spawning the keeper failed.");
             return;
         }
+        LastResult = "He spawned, but isn't here any more.";
         Plugin.Log.LogInfo($"The keeper opened shop at {pos} (checkout at {checkout}).");
 
         Item item = CrucifixFactory.Item;
