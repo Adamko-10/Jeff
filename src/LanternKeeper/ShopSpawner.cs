@@ -77,9 +77,11 @@ public class ShopSpawner : MonoBehaviour
         LastResult = "He spawned, but isn't here any more.";
         Plugin.Log.LogInfo($"The keeper opened shop at {pos} (checkout at {checkout}).");
 
+        CrucifixFactory.TryBuild("shop");
         Item item = CrucifixFactory.Item;
         if (!item)
         {
+            LastResult = "He's here, but the crucifix item couldn't be made (see the log).";
             Plugin.Log.LogWarning("No crucifix item to put on the counter.");
             return;
         }

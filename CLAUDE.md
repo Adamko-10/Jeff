@@ -47,7 +47,14 @@ Adam's global rules (`~/.claude/CLAUDE.md`) apply; this file holds what's specif
 - Game log: `...\Jeff Shop Test\BepInEx\LogOutput.log` (look for `[Lantern Keeper]` lines).
 
 ## Status
-- 0.1.0: first test build, built 2026-11-18, installed in "Jeff Shop Test". **Not tested in game yet.**
+- 0.1.0: first test build, built 2026-11-18, installed in "Jeff Shop Test".
+- **Test 1 (Adam, 2026-11-18)**: the keeper spawned in the shop at a good spot ("sensible enough"), but his
+  counter was **empty**: the crucifix item was never built ("No health pack found"). Cause: REPO 0.5 item prefabs
+  don't load with a plain `Resources.Load` (likely asset bundles). Fix: use the game's own item list
+  (`StatsManager.itemDictionary` / its `folderPath`) and loader (`PrefabRef.Prefab`), retried at the main menu, at
+  run start (before and after the game loads its items) and in the shop; the log now says what it saw if it fails.
+  Also from the screenshot: brass/gold looked near-black (no reflections in REPO's rooms), so metallic is capped at
+  0.3 and gold/brass got a faint glow. **Fix not tested in game yet.**
 - Things to check in the first test: the keeper's spot in the shop (log says where), the crucifix looks right and
   can be bought, the use key works, banish drops the orb, stun on level 3, the effect looks good, nothing pink
   (the log says which shaders were found), multiplayer later.

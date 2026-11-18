@@ -50,17 +50,23 @@ internal static class CrucifixFactory
 
     private static void Build()
     {
-        // Find the smallest health pack in the game's items.
+        // Find the smallest health pack in the game's items, using the game's own item list and loader.
         Item baseItem = null;
         GameObject basePrefab = null;
         int bestHeal = int.MaxValue;
-        foreach (Item it in Resources.LoadAll<Item>("ScriptableObjects"))
+        int scanned = 0, resolved = 0;
+        var healthNames = new System.Collections.Generic.List<string>();
+        foreach (Item it in GameItems())
         {
             if (!it || it.prefab == null || !it.prefab.IsValid()) continue;
-            GameObject go = Resources.Load<GameObject>(it.prefab.ResourcePath);
+            scanned++;
+            GameObject go = ResolvePrefab(it);
             if (!go) continue;
+            resolved++;
             var hp = go.GetComponent<ItemHealthPack>();
-            if (hp && hp.healAmount < bestHeal && go.GetComponent<ItemToggle>() && go.GetComponent<ItemEquippable>())
+            if (!hp) continue;
+            healthNames.Add(it.name);
+            if (hp.healAmount < bestHeal && go.GetComponent<ItemToggle>())
             {
                 bestHeal = hp.healAmount;
                 baseItem = it;
@@ -69,7 +75,7 @@ internal static class CrucifixFactory
         }
         if (!baseItem)
         {
-            Plugin.Log.LogWarning("No health pack found to build the crucifix from yet; will try again when a run starts.");
+            Plugin.Log.LogWarning($"No health pack found to build the crucifix from yet (items seen: {scanned}, prefabs loaded: {resolved}, health packs: {string.Join(", ", healthNames)}); will try again later.");
             return;
         }
         Plugin.Log.LogInfo($"Building the crucifix from \"{baseItem.name}\".");
@@ -168,6 +174,38 @@ internal static class CrucifixFactory
         Prefab = prefab;
     }
 
+    /// The game's items: its loaded list if there is one, otherwise straight from its Resources folder.
+    private static System.Collections.Generic.IEnumerable<Item> GameItems()
+    {
+        var stats = StatsManager.instance;
+        if (stats && stats.itemDictionary != null && stats.itemDictionary.Count > 0) return stats.itemDictionary.Values.ToList();
+        string folder = stats && !string.IsNullOrEmpty(stats.folderPath) ? stats.folderPath : "ScriptableObjects";
+        Item[] items = Resources.LoadAll<Item>(folder);
+        return items.Length > 0 ? items : Resources.LoadAll<Item>("");
+    }
+
+    /// The game's own prefab loader (handles asset bundles), with a plain Resources load as a fallback.
+    private static GameObject ResolvePrefab(Item it)
+    {
+        try
+        {
+            if (RunManager.instance)
+            {
+                GameObject p = it.prefab.Prefab;
+                if (p) return p;
+            }
+        }
+        catch (System.Exception) { }
+        try
+        {
+            return Resources.Load<GameObject>(it.prefab.ResourcePath);
+        }
+        catch (System.Exception)
+        {
+            return null;
+        }
+    }
+
     internal static readonly Color Gold = new Color(1f, 0.76f, 0.32f);
 
     /// The crucifix itself: dark wood, gold caps and inlay, a glowing amber stone. About 34 cm tall.
@@ -210,10 +248,19 @@ internal static class CrucifixFactory
 [HarmonyPatch]
 internal static class CrucifixPatches
 {
-    /// Build the item when a run starts if it couldn't be built at plugin start (runs before REPOLib adds items).
+    /// Retry building the item at the main menu and when a run starts (after the game has loaded its items).
+    [HarmonyPatch(typeof(StatsManager), "Start")]
+    [HarmonyPostfix]
+    private static void StatsStartPostfix() => CrucifixFactory.TryBuild("main menu");
+
     [HarmonyPatch(typeof(StatsManager), nameof(StatsManager.RunStartStats))]
     [HarmonyPrefix]
     private static void RunStartStatsPrefix() => CrucifixFactory.TryBuild("run start");
+
+    [HarmonyPatch(typeof(StatsManager), nameof(StatsManager.RunStartStats))]
+    [HarmonyPostfix]
+    [HarmonyPriority(Priority.First)]
+    private static void RunStartStatsPostfix() => CrucifixFactory.TryBuild("run start, items loaded");
 
     /// The crucifix is only sold by the keeper, so keep it off the normal shop shelves.
     [HarmonyPatch(typeof(ShopManager), nameof(ShopManager.GetAllItemsFromStatsManager))]

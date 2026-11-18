@@ -63,7 +63,9 @@ internal static class Art
         if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", null);
         if (m.HasProperty(Color_)) m.SetColor(Color_, color);
         if (m.HasProperty(BaseColor)) m.SetColor(BaseColor, color);
-        if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metallic);
+        // REPO's rooms have almost no reflections, so fully metallic surfaces render nearly black (seen in the
+        // first test: the counter's brass cross). Keep metals mostly diffuse; their colour does the work.
+        if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", Mathf.Min(metallic, 0.3f));
         if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", smoothness);
         if (emission.HasValue) SetEmission(m, emission.Value);
         return m;
