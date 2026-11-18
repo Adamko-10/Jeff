@@ -1,0 +1,52 @@
+# Lantern Keeper (R.E.P.O. mod) — project notes
+
+Started 2026-11-18 at Adam's request ("a mod for REPO, for Gale / BepInEx, that adds Jeff from DOORS who sells a
+crucifix that banishes level 1-2 enemies and stuns level 3 ones, with a really cool animation and VFX").
+Adam's global rules (`~/.claude/CLAUDE.md`) apply; this file holds what's specific to this mod.
+
+## Decisions (Adam, 2026-11-18)
+- **No Jeff**: Jeff is DOORS' character (LSPLASH). We use our **own** shopkeeper instead; Adam picked the
+  **lantern-head keeper** (tall, thin, long dark coat, a glowing old lantern for a head). No DOORS names, art, sounds
+  or look, anywhere. The crucifix is a generic cross with our own design and our own light effect.
+- **Start fresh**: an older "JeffsShop" mod (v0.1.x, source not on this PC, maybe the VM) was in the Gale profile
+  "Jeff Shop Test"; its dlls are renamed `.disabled` there. We don't use any of it.
+- **Levels 1-2**: banished with an animation, **the orb still drops** (we kill them with the game's own death).
+- **Level 3**: stunned (12 s, configurable).
+- Project folder: `C:\Users\adam_\Documents\Lantern Keeper`.
+
+## How it works
+- BepInEx 5 plugin (`src/LanternKeeper`, netstandard2.1), needs **REPOLib** (4.4.0 tested). No Unity editor or
+  asset bundle: every model, texture, effect and sound is made in code at start-up.
+- `CrucifixFactory.cs`: copies the game's smallest health pack prefab (for the grab/inventory/network parts), strips
+  its behaviour/model/colliders, adds our cross model + colliders + `CrucifixItem`, registers it with REPOLib.
+  A Harmony patch keeps it off the normal shelves (only the keeper sells it).
+- `CrucifixItem.cs`: Use = the item toggle. The holder picks the monster nearest the crosshair (cone 40°, range 14 m,
+  line of sight); the host checks it, freezes/stuns it during the bind, then banishes (`EnemyHealth.Hurt`, so the orb
+  drops; `Despawn` fallback) or stuns (`StateStunned.Set`), removes the item from the team's items and destroys it.
+- `CrucifixFx.cs`: the light show on every client (sigil, pillar, rings, beam, motes, light, the monster turning
+  gold-white via the game's `_ColorOverlay`, then a banish flash/shockwave or binding tethers for a stun).
+- `Keeper.cs`: the keeper is a REPOLib network prefab (so everyone sees him in the same spot); his body and counter
+  are built per client; idle sway, flame flicker, head follows the nearest player, waves + hums when someone comes
+  close, gestures at the counter now and then.
+- `ShopSpawner.cs` (host): when the shop has loaded, finds a wall spot 4-18 m from the checkout with room for the
+  counter and a customer, spawns the keeper and puts a crucifix on the counter (if the team owns < MaxOwned).
+- `Sfx.cs`: synthesized sounds (chime, choir swell, banish boom, stun hit, fizzle, crumble, the keeper's hum).
+- Icon: `icon.png` from `tools/icon/make_icon.js` (pixel art, Adam's style; 64x64 x4).
+
+## Build and test
+- Build: `dotnet build src/LanternKeeper -c Release` (references the game in `D:\SteamLibrary\steamapps\common\REPO`
+  and BepInEx/REPOLib from the Gale profile; nothing of theirs is in the repo).
+- Test install: copy `src/LanternKeeper/bin/Release/LanternKeeper.dll` to
+  `%APPDATA%\com.kesomannen.gale\repo\profiles\Jeff Shop Test\BepInEx\plugins\LanternKeeper\` (check REPO isn't
+  running first). That profile also has REPOLib, MenuLib and RepoAdminMenu (handy: spawn monsters, add cash).
+- Game log: `...\Jeff Shop Test\BepInEx\LogOutput.log` (look for `[Lantern Keeper]` lines).
+
+## Status
+- 0.1.0: first test build, built 2026-11-18, installed in "Jeff Shop Test". **Not tested in game yet.**
+- Things to check in the first test: the keeper's spot in the shop (log says where), the crucifix looks right and
+  can be bought, the use key works, banish drops the orb, stun on level 3, the effect looks good, nothing pink
+  (the log says which shaders were found), multiplayer later.
+
+## Open / ideas
+- Publishing: Thunderstore (REPO mods live there; Gale installs from it). Only after Adam's tests, when he says so.
+- Maybe later: a sign over the counter, a voice line or two, the keeper reacting when the crucifix is bought.
