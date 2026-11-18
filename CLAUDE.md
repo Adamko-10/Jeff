@@ -36,9 +36,11 @@ Adam's global rules (`~/.claude/CLAUDE.md`) apply; this file holds what's specif
 ## Build and test
 - Build: `dotnet build src/LanternKeeper -c Release` (references the game in `D:\SteamLibrary\steamapps\common\REPO`
   and BepInEx/REPOLib from the Gale profile; nothing of theirs is in the repo).
-- Test install: copy `src/LanternKeeper/bin/Release/LanternKeeper.dll` to
-  `%APPDATA%\com.kesomannen.gale\repo\profiles\Jeff Shop Test\BepInEx\plugins\LanternKeeper\` (check REPO isn't
-  running first). That profile also has REPOLib, MenuLib and RepoAdminMenu (handy: spawn monsters, add cash).
+- **Every build installs itself into Gale** (Adam, 2026-11-18: "put it into gale from now on ... so i dont have to
+  move a file every time"): the csproj's `InstallToGale` target copies the dll + icon/manifest/README/CHANGELOG to
+  `%APPDATA%\com.kesomannen.gale\repo\profiles\Jeff Shop Test\BepInEx\plugins\LanternKeeper\` after each build.
+  If REPO is running it skips the copy with a warning (close the game, build again). Off: `-p:InstallToGale=false`.
+  That profile also has REPOLib, MenuLib and RepoAdminMenu (handy: spawn monsters, add cash).
 - Game log: `...\Jeff Shop Test\BepInEx\LogOutput.log` (look for `[Lantern Keeper]` lines).
 
 ## Status

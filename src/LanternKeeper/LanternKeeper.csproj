@@ -21,6 +21,27 @@
     <GaleProfile Condition="'$(GaleProfile)' == ''">$(APPDATA)\com.kesomannen.gale\repo\profiles\Jeff Shop Test</GaleProfile>
   </PropertyGroup>
 
+  <!-- Every build is copied straight into the Gale test profile (Adam, 2026-11-18), unless REPO is running.
+       Turn it off with -p:InstallToGale=false. -->
+  <PropertyGroup>
+    <InstallToGale Condition="'$(InstallToGale)' == ''">true</InstallToGale>
+    <GaleInstallDir>$(GaleProfile)\BepInEx\plugins\LanternKeeper</GaleInstallDir>
+    <RepoRoot>$(MSBuildProjectDirectory)\..\..</RepoRoot>
+  </PropertyGroup>
+
+  <Target Name="InstallToGale" AfterTargets="Build" Condition="'$(InstallToGale)' == 'true'">
+    <Exec Command="tasklist /FI &quot;IMAGENAME eq REPO.exe&quot; /NH | find /I &quot;REPO.exe&quot; &gt; nul" IgnoreExitCode="true" StandardOutputImportance="low">
+      <Output TaskParameter="ExitCode" PropertyName="RepoRunningCode" />
+    </Exec>
+    <Warning Condition="'$(RepoRunningCode)' == '0'" Text="REPO is running, so this build was NOT copied into Gale. Close the game and build again." />
+    <ItemGroup>
+      <GaleFiles Include="$(TargetPath);$(RepoRoot)\icon.png;$(RepoRoot)\manifest.json;$(RepoRoot)\README.md;$(RepoRoot)\CHANGELOG.md" />
+    </ItemGroup>
+    <MakeDir Directories="$(GaleInstallDir)" Condition="'$(RepoRunningCode)' != '0'" />
+    <Copy SourceFiles="@(GaleFiles)" DestinationFolder="$(GaleInstallDir)" Condition="'$(RepoRunningCode)' != '0'" />
+    <Message Importance="high" Condition="'$(RepoRunningCode)' != '0'" Text="Installed into Gale: $(GaleInstallDir)" />
+  </Target>
+
   <ItemGroup>
     <!-- Publicizes Assembly-CSharp at build time so internal game fields can be used. Nothing of the game is copied into this repo. -->
     <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.3" PrivateAssets="all" />
