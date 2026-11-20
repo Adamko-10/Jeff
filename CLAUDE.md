@@ -84,4 +84,5 @@ Adam's global rules (`~/.claude/CLAUDE.md`) apply; this file holds what's specif
 
 ## Open / ideas
 - Publishing: Thunderstore (REPO mods live there; Gale installs from it). Only after Adam's tests, when he says so.
+  **2026-11-20, asked after 1.0.0: "Not yet"**. The zip is ready in `dist\` for when he does.
 - Maybe later: a sign over the counter, a voice line or two, the keeper reacting when the crucifix is bought.
