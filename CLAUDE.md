@@ -45,6 +45,14 @@ Adam's global rules (`~/.claude/CLAUDE.md`) apply; this file holds what's specif
   If REPO is running it skips the copy with a warning (close the game, build again). Off: `-p:InstallToGale=false`.
   That profile also has REPOLib, MenuLib and RepoAdminMenu (handy: spawn monsters, add cash).
 - Game log: `...\Jeff Shop Test\BepInEx\LogOutput.log` (look for `[Lantern Keeper]` lines).
+- **Self-test** (Adam, 2026-11-20: "mind testing those for me, i wanna let u take over and just give me a ready
+  mod"): `dotnet build src/LanternKeeper -c Release -p:AutoTest=true` compiles `AutoTest.cs` in (`LK_AUTOTEST`);
+  launch like Gale does: `steam.exe -applaunch 3241660 --doorstop-enabled true --doorstop-target-assembly
+  "<profile>\BepInEx\core\BepInEx.Preloader.dll"`. The game then plays itself in singleplayer: new run -> shop
+  (keeper, crucifix on the counter, price, screenshots, buys it) -> a level (truck delivery, fizzle, a level 1 monster
+  banished + orb, a level 3 monster stunned, screenshots) -> quits. Report + screenshots land in
+  `...\plugins\LanternKeeper\autotest\`. **Always rebuild without `-p:AutoTest=true` afterwards** (the self-test
+  build plays the game by itself; never ship it). It makes a new save in his REPO save list each run.
 
 ## Status
 - 0.1.0: first test build, built 2026-11-18, installed in "Jeff Shop Test".
@@ -54,10 +62,25 @@ Adam's global rules (`~/.claude/CLAUDE.md`) apply; this file holds what's specif
   (`StatsManager.itemDictionary` / its `folderPath`) and loader (`PrefabRef.Prefab`), retried at the main menu, at
   run start (before and after the game loads its items) and in the shop; the log now says what it saw if it fails.
   Also from the screenshot: brass/gold looked near-black (no reflections in REPO's rooms), so metallic is capped at
-  0.3 and gold/brass got a faint glow. **Fix not tested in game yet.**
+  0.3 and gold/brass got a faint glow.
+- **Self-tested by Claude (2026-11-20, 5 runs; Adam: "i wanna let u take over and just give me a ready mod")**:
+  run 5 = **22 passed, 0 failed** (keeper spawns and gets a wall spot in two shop layouts, crucifix on the counter
+  at $10K and buyable, arrives in the truck, fizzle keeps it, level 1 Apex Predator banished + orb dropped, level 3
+  Robe stunned 12 s then free, crucifix crumbles). Fixed on the way: targeting now also finds monsters spawned by
+  admin tools and ignores the monster's own body in the line-of-sight check (and logs why a monster was skipped);
+  the held crucifix's cast glow was toned down (it washed the screen white); the light pillar is now soft
+  camera-facing shafts (the tube looked like glass). Screenshots and reports: `selftest\run1..run5` (git-ignored).
+  Self-test runs didn't leave saves in his REPO save list.
+- **1.0.0 = the ready mod** (2026-11-20): release dll installed in "Jeff Shop Test"; Thunderstore/Gale zip
+  `dist\Lantern_Keeper-1.0.0.zip` from `tools\package.ps1`. Not tested in multiplayer (needs a second player).
+  Not published (Thunderstore only when Adam says so).
 - Things to check in the first test: the keeper's spot in the shop (log says where), the crucifix looks right and
   can be bought, the use key works, banish drops the orb, stun on level 3, the effect looks good, nothing pink
   (the log says which shaders were found), multiplayer later.
+
+## Packaging
+- `powershell -File tools\package.ps1`: release build (no self-test) + `dist\<name>-<version>.zip` with
+  LanternKeeper.dll, manifest.json, icon.png, README.md, CHANGELOG.md (what Thunderstore and Gale expect).
 
 ## Open / ideas
 - Publishing: Thunderstore (REPO mods live there; Gale installs from it). Only after Adam's tests, when he says so.

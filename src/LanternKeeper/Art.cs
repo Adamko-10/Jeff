@@ -114,13 +114,13 @@ internal static class Art
         return new Color(1f, 1f, 1f, a) * a;
     });
 
-    /// Bright at the bottom (v = 0), fading out towards the top, soft at the sides.
-    internal static Texture2D BeamTex => _beam ? _beam : _beam = MakeTex(64, (u, v) =>
+    /// A shaft of light: bright at the bottom (v = 0), fading towards the top, fading to nothing at both sides.
+    internal static Texture2D ShaftTex => _beam ? _beam : _beam = MakeTex(64, (u, v) =>
     {
-        float side = Mathf.Sin(u * Mathf.PI);
-        float a = Mathf.Pow(1f - v, 1.6f) * (0.55f + 0.45f * side);
+        float side = Mathf.Pow(Mathf.Sin(u * Mathf.PI), 2f);
+        float a = Mathf.Pow(1f - v, 1.5f) * side * Mathf.Clamp01(v * 12f + 0.35f);
         return new Color(a, a, a, a);
-    }, TextureWrapMode.Repeat);
+    });
 
     /// For line renderers: even along the line, soft across it.
     internal static Texture2D LineTex => _line ? _line : _line = MakeTex(32, (u, v) =>

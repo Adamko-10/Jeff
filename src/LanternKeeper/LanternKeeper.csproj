@@ -6,7 +6,7 @@
     <RootNamespace>LanternKeeper</RootNamespace>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
-    <Version>0.1.0</Version>
+    <Version>1.0.0</Version>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
     <NoWarn>$(NoWarn);CS0649;CS0169;CS8632</NoWarn>
@@ -19,6 +19,11 @@
   <PropertyGroup>
     <GameManaged Condition="'$(GameManaged)' == ''">D:\SteamLibrary\steamapps\common\REPO\REPO_Data\Managed</GameManaged>
     <GaleProfile Condition="'$(GaleProfile)' == ''">$(APPDATA)\com.kesomannen.gale\repo\profiles\Jeff Shop Test</GaleProfile>
+  </PropertyGroup>
+
+  <!-- Self-test build (Claude's testing only): dotnet build -c Release -p:AutoTest=true -->
+  <PropertyGroup Condition="'$(AutoTest)' == 'true'">
+    <DefineConstants>$(DefineConstants);LK_AUTOTEST</DefineConstants>
   </PropertyGroup>
 
   <!-- Every build is copied straight into the Gale test profile (Adam, 2026-11-18), unless REPO is running.
@@ -56,6 +61,7 @@
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(GameManaged)\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(GameManaged)\UnityEngine.PhysicsModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.AudioModule"><HintPath>$(GameManaged)\UnityEngine.AudioModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.ScreenCaptureModule"><HintPath>$(GameManaged)\UnityEngine.ScreenCaptureModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.ParticleSystemModule"><HintPath>$(GameManaged)\UnityEngine.ParticleSystemModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="PhotonUnityNetworking"><HintPath>$(GameManaged)\PhotonUnityNetworking.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="PhotonRealtime"><HintPath>$(GameManaged)\PhotonRealtime.dll</HintPath><Private>false</Private></Reference>

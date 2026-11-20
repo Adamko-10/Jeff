@@ -32,7 +32,7 @@ internal static class KeeperCommands
         else Status();
     }
 
-    private static void Status()
+    internal static void Status()
     {
         LanternKeeperNpc keeper = LanternKeeperNpc.Current;
         if (keeper)
@@ -65,11 +65,20 @@ internal static class KeeperCommands
         if (Physics.Raycast(pos + Vector3.up * 1f, Vector3.down, out RaycastHit floor, 2.5f, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore))
             pos = floor.point + Vector3.up * 0.1f;
         Quaternion face = Quaternion.LookRotation(-k.forward);
+        MovePlayer(pos, face);
+        Say("Teleported to the Lantern Keeper's counter.", Gold, true);
+        Plugin.Log.LogInfo($"/keeper tp: moved to {pos}.");
+    }
 
+    /// Moves the local player (standing or tumbling) and turns their view.
+    internal static void MovePlayer(Vector3 pos, Quaternion face)
+    {
+        PlayerAvatar me = PlayerAvatar.instance;
+        PlayerController pc = PlayerController.instance;
+        if (!me || !pc) return;
         if (me.isTumbling && me.tumble && me.tumble.physGrabObject) me.tumble.physGrabObject.Teleport(pos, face);
         else
         {
-            PlayerController pc = PlayerController.instance;
             pc.transform.position = pos;
             pc.transform.rotation = face;
             if (pc.rb)
@@ -79,8 +88,6 @@ internal static class KeeperCommands
             }
         }
         if (CameraAim.Instance) CameraAim.Instance.SetPlayerAim(face, true);
-        Say("Teleported to the Lantern Keeper's counter.", Gold, true);
-        Plugin.Log.LogInfo($"/keeper tp: moved to {pos}.");
     }
 
     private static void Say(string text, Color color, bool ok)

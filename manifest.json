@@ -1,6 +1,6 @@
 {
   "name": "Lantern_Keeper",
-  "version_number": "0.1.0",
+  "version_number": "1.0.0",
   "website_url": "",
   "description": "A lantern-headed shopkeeper sells a crucifix: hold it up to a monster to banish small and medium ones (orb still drops) or stun big ones, with a big light show.",
   "dependencies": [

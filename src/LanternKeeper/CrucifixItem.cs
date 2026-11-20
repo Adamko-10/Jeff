@@ -74,13 +74,14 @@ public class CrucifixItem : MonoBehaviour
         // Idle shimmer, ramping up while casting.
         float target = _casting ? 1f : 0f;
         _glow = Mathf.MoveTowards(_glow, target, Time.deltaTime * (_casting ? 1.6f : 0.8f));
-        float pulse = 0.12f + 0.06f * Mathf.Sin(Time.time * 2.2f) + _glow * (2.5f + 0.6f * Mathf.Sin(Time.time * 23f));
+        // Kept moderate: it's held right in front of the camera (the first test washed the screen out to white).
+        float pulse = 0.12f + 0.06f * Mathf.Sin(Time.time * 2.2f) + _glow * (0.9f + 0.25f * Mathf.Sin(Time.time * 23f));
         if (_glowMats != null)
             foreach (var m in _glowMats) Art.SetEmission(m, CrucifixFactory.Gold * pulse);
         if (_stoneLight)
         {
-            _stoneLight.intensity = 0.25f + _glow * 3.5f;
-            _stoneLight.range = 1.2f + _glow * 3.5f;
+            _stoneLight.intensity = 0.25f + _glow * 1.4f;
+            _stoneLight.range = 1.2f + _glow * 2f;
         }
         if (_crumble > 0f) _crumble = Mathf.Max(0f, _crumble - Time.deltaTime * 2f);
         if (Model)
@@ -96,22 +97,28 @@ public class CrucifixItem : MonoBehaviour
 
     // ---------- the holder's side ----------
 
-    private void LocalUse()
+    private string LocalUse()
     {
         if (InShop || _casting || _used)
         {
             LocalFizzle();
-            return;
+            return "fizzle";
         }
         EnemyParent target = FindTarget();
         if (!target)
         {
             LocalFizzle();
-            return;
+            return "fizzle";
         }
         if (!SemiFunc.IsMultiplayer() || PhotonNetwork.IsMasterClient) HostCast(target);
         else _view.RPC(nameof(LK_CastRequestRPC), RpcTarget.MasterClient, target.photonView.ViewID);
+        return "cast";
     }
+
+    /// For the self-test: the same as pressing Use while holding it.
+    internal string TestUse() => LocalUse();
+
+    internal bool HeldForTest => _grab && _grab.heldByLocalPlayer;
 
     private void LocalFizzle()
     {
@@ -125,28 +132,46 @@ public class CrucifixItem : MonoBehaviour
     }
 
     /// The monster closest to where the holder is looking, in range and in sight.
+    /// If none is found, the log says why each nearby monster was skipped.
     private EnemyParent FindTarget()
     {
-        Camera cam = Camera.main;
+        Camera cam = GameDirector.instance && GameDirector.instance.MainCamera ? GameDirector.instance.MainCamera : Camera.main;
         Vector3 origin = cam ? cam.transform.position : transform.position;
         Vector3 forward = cam ? cam.transform.forward : transform.forward;
         float range = Plugin.CastRange.Value;
-        int wallMask = LayerMask.GetMask("Default", "StaticGrabObject", "PhysGrabObjectHinge");
 
         EnemyParent best = null;
         float bestScore = float.MaxValue;
-        if (!EnemyDirector.instance) return null;
-        foreach (EnemyParent ep in EnemyDirector.instance.enemiesSpawned)
+        var why = new System.Text.StringBuilder();
+        foreach (EnemyParent ep in AllEnemies())
         {
-            if (!IsTargetable(ep)) continue;
+            if (!ep) continue;
+            string name = ep.enemyName;
             Vector3 c = Center(ep);
             Vector3 d = c - origin;
             float dist = d.magnitude;
-            if (dist > range) continue;
+            if (dist > 30f) continue;
+            if (!IsTargetable(ep))
+            {
+                why.Append($" {name}: not targetable (spawned {ep.Spawned}, active {(ep.EnableObject && ep.EnableObject.activeInHierarchy)});");
+                continue;
+            }
+            if (dist > range)
+            {
+                why.Append($" {name}: too far ({dist:0.0} m);");
+                continue;
+            }
             float angle = Vector3.Angle(forward, d);
-            if (angle > ConeAngle && dist > 2.5f) continue;
-            if (Physics.Linecast(origin, c, wallMask, QueryTriggerInteraction.Ignore)
-                && Physics.Linecast(origin, c + Vector3.up * 0.5f, wallMask, QueryTriggerInteraction.Ignore)) continue;
+            if (angle > ConeAngle && dist > 2.5f)
+            {
+                why.Append($" {name}: not looked at ({angle:0} deg);");
+                continue;
+            }
+            if (!InSight(origin, ep, out string blocker))
+            {
+                why.Append($" {name}: blocked by {blocker};");
+                continue;
+            }
             float score = angle + dist * 1.5f;
             if (score < bestScore)
             {
@@ -154,7 +179,49 @@ public class CrucifixItem : MonoBehaviour
                 best = ep;
             }
         }
+        if (!best)
+            Plugin.Log.LogInfo($"Crucifix found no target (camera {(cam ? cam.name : "none")} at {origin}).{(why.Length > 0 ? why.ToString() : " No monsters within 30 m.")}");
         return best;
+    }
+
+    // Looked up on first use: Unity doesn't allow layer lookups in a MonoBehaviour's field initializers.
+    private static int _sightMask = -1;
+    private static int SightMask => _sightMask != -1 ? _sightMask : _sightMask = LayerMask.GetMask("Default", "StaticGrabObject", "PhysGrabObjectHinge");
+
+    /// Clear view to any of a few points on the monster. Hits on the monster itself don't count as blocking.
+    private static bool InSight(Vector3 origin, EnemyParent ep, out string blocker)
+    {
+        blocker = "";
+        Vector3 c = Center(ep);
+        Vector3 root = ep.Enemy ? ep.Enemy.transform.position : c;
+        foreach (Vector3 p in new[] { c, c + Vector3.up * 0.5f, root + Vector3.up * 0.3f })
+        {
+            Vector3 d = p - origin;
+            float len = d.magnitude;
+            if (len < 0.05f) return true;
+            RaycastHit[] hits = Physics.RaycastAll(origin, d / len, len, SightMask, QueryTriggerInteraction.Ignore);
+            RaycastHit? first = null;
+            foreach (RaycastHit h in hits)
+            {
+                if (h.collider.GetComponentInParent<EnemyParent>() == ep) continue;
+                if (h.collider.GetComponentInParent<PlayerAvatar>()) continue;
+                if (first == null || h.distance < first.Value.distance) first = h;
+            }
+            if (first == null) return true;
+            blocker = $"{first.Value.collider.name} (layer {LayerMask.LayerToName(first.Value.collider.gameObject.layer)}, {first.Value.distance:0.0} m)";
+        }
+        return false;
+    }
+
+    /// Every monster in the level (the director's list, plus any spawned some other way, e.g. by admin tools).
+    private static System.Collections.Generic.IEnumerable<EnemyParent> AllEnemies()
+    {
+        var seen = new System.Collections.Generic.HashSet<EnemyParent>();
+        if (EnemyDirector.instance)
+            foreach (EnemyParent ep in EnemyDirector.instance.enemiesSpawned)
+                if (ep && seen.Add(ep)) yield return ep;
+        foreach (EnemyParent ep in FindObjectsByType<EnemyParent>(FindObjectsSortMode.None))
+            if (ep && seen.Add(ep)) yield return ep;
     }
 
     internal static bool IsTargetable(EnemyParent ep)

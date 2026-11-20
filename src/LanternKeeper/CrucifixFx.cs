@@ -129,13 +129,23 @@ public class CrucifixFx : MonoBehaviour
             Vector3.one * (_radius * 2.9f), new Vector3(90f, 0f, 0f), false).transform;
     }
 
+    /// Soft shafts of light that always turn to face the camera (a tube looked like glass in the first test).
     private void BuildPillar()
     {
-        Mesh tube = MeshKit.Tube(1f, 1f, 28);
-        _pillarInnerMat = Mat(Color.clear, Art.BeamTex);
-        _pillarOuterMat = Mat(Color.clear, Art.BeamTex);
-        _pillarInner = MeshKit.Part(transform, "Pillar Inner", tube, _pillarInnerMat, Vector3.zero, new Vector3(0.01f, 7f, 0.01f), default, false).transform;
-        _pillarOuter = MeshKit.Part(transform, "Pillar Outer", tube, _pillarOuterMat, Vector3.zero, new Vector3(0.01f, 9f, 0.01f), default, false).transform;
+        _pillarInnerMat = Mat(Color.clear, Art.ShaftTex);
+        _pillarOuterMat = Mat(Color.clear, Art.ShaftTex);
+        _pillarInner = MeshKit.Part(transform, "Shaft Inner", MeshKit.Quad, _pillarInnerMat, Vector3.zero, Vector3.one * 0.01f, default, false).transform;
+        _pillarOuter = MeshKit.Part(transform, "Shaft Outer", MeshKit.Quad, _pillarOuterMat, Vector3.zero, Vector3.one * 0.01f, default, false).transform;
+    }
+
+    private static void FaceCameraUpright(Transform t, Vector3 basePos, float width, float height, Camera cam)
+    {
+        t.position = basePos + Vector3.up * (height * 0.5f);
+        t.localScale = new Vector3(Mathf.Max(0.01f, width), height, 1f);
+        if (!cam) return;
+        Vector3 away = t.position - cam.transform.position;
+        away.y = 0f;
+        if (away.sqrMagnitude > 0.0001f) t.rotation = Quaternion.LookRotation(away.normalized, Vector3.up);
     }
 
     private void BuildRings()
@@ -376,14 +386,13 @@ public class CrucifixFx : MonoBehaviour
 
         // Pillar of light pouring down.
         float flare = _finale && _outcome == CrucifixOutcome.Banish ? 1f + 1.2f * Mathf.Exp(-_finaleT * 3f) : 1f;
-        float inner = _radius * 0.45f * pillarIn * flare;
-        float outer = _radius * 1.15f * pillarIn * flare;
-        _pillarInner.localScale = new Vector3(Mathf.Max(0.01f, inner), 7f, Mathf.Max(0.01f, inner));
-        _pillarOuter.localScale = new Vector3(Mathf.Max(0.01f, outer), 9f, Mathf.Max(0.01f, outer));
-        Art.SetTint(_pillarInnerMat, WarmWhite * (0.9f * pillarIn * pillarOut * flare));
-        Art.SetTint(_pillarOuterMat, Gold * (0.45f * pillarIn * pillarOut));
-        _pillarInnerMat.mainTextureOffset = new Vector2(_t * 0.15f, -_t * 0.6f);
-        _pillarOuterMat.mainTextureOffset = new Vector2(-_t * 0.1f, -_t * 0.35f);
+        float inner = _radius * 1.1f * pillarIn * flare;
+        float outer = _radius * 3.2f * pillarIn * flare;
+        FaceCameraUpright(_pillarInner, _ground, inner, 6f, cam);
+        FaceCameraUpright(_pillarOuter, _ground, outer, 7.5f, cam);
+        float shimmer = 0.85f + 0.15f * Mathf.PerlinNoise(_t * 3f, 0.7f);
+        Art.SetTint(_pillarInnerMat, WarmWhite * (0.8f * pillarIn * pillarOut * flare * shimmer));
+        Art.SetTint(_pillarOuterMat, Gold * (0.35f * pillarIn * pillarOut * shimmer));
 
         // Rings closing in.
         float radius;

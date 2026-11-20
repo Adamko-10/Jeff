@@ -12,7 +12,7 @@ public class Plugin : BaseUnityPlugin
 {
     public const string Guid = "Adamko10.LanternKeeper";
     public const string Name = "Lantern Keeper";
-    public const string Version = "0.1.0";
+    public const string Version = "1.0.0";
 
     internal static ManualLogSource Log;
 
@@ -44,6 +44,10 @@ public class Plugin : BaseUnityPlugin
         var runner = new GameObject("Lantern Keeper Runner");
         DontDestroyOnLoad(runner);
         runner.AddComponent<ShopSpawner>();
+#if LK_AUTOTEST
+        runner.AddComponent<AutoTest>();
+        Log.LogWarning("SELF-TEST BUILD: the game will play itself and quit. Not for players.");
+#endif
 
         Log.LogInfo($"{Name} {Version} loaded.");
     }
