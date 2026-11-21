@@ -7,6 +7,8 @@
   follows you with his eyes, blinks, waves a tentacle when you come close and points at his counter now and then.
   Without the file he keeps the built-in lantern look.
 - New setting: Billy / Size.
+- With his model, Billy keeps shop in a small wooden booth with a sign and two lamps; inside it's pitch dark and
+  only his glowing eyes show. His tentacles still reach out over the counter.
 - The crucifix's light show is remade, in blue-white: a glowing cross rises out of your hand and hangs in the air,
   a rune circle burns into the floor, chains of light shoot from the cross and spiral up out of the circle to wrap
   the monster in a column of light with dark ash swirling around it, then everything bursts apart.

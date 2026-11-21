@@ -133,13 +133,13 @@ public class AutoTest : MonoBehaviour
         yield return new WaitForSecondsRealtime(2.5f);
         Shot("02_shop_billy_front");
         Check(keeper.HasModel || BillyModel.FindFile() == null, "Billy has his billy.glb model" + (BillyModel.FindFile() == null ? " (no billy.glb installed: built-in look)" : ""));
-        // From the side (whichever side has room), to see him standing on his tentacles.
+        // From the front at an angle (whichever side has room; checked from in front of his booth, not inside it).
         int walls = LayerMask.GetMask("Default");
         foreach (float side in new[] { 1f, -1f })
         {
-            Vector3 dir = (k.right * side * 2.4f + k.forward * 1.3f).normalized;
-            if (Physics.Raycast(k.position + Vector3.up * 1.2f, dir, 3.2f, walls, QueryTriggerInteraction.Ignore)) continue;
-            Vector3 at = k.position + dir * 2.8f;
+            Vector3 from = k.position + k.forward * 1.6f + Vector3.up * 1.2f;
+            if (Physics.Raycast(from, k.right * side, 2.4f, walls, QueryTriggerInteraction.Ignore)) continue;
+            Vector3 at = k.position + k.forward * 1.6f + k.right * (side * 2f);
             BillyCommands.MovePlayer(at, Quaternion.LookRotation(Flat(k.position - at)));
             yield return new WaitForSecondsRealtime(0.6f);
             Aim(k.position + Vector3.up * 1.0f);
@@ -336,10 +336,12 @@ public class AutoTest : MonoBehaviour
         foreach (Vector3 c in candidates.OrderBy(c => Mathf.Abs(Vector3.Distance(c, enemy) - 7f)))
         {
             float d = Vector3.Distance(c, enemy);
-            if (d < 5f || d > 10f) continue;
+            if (d < 4f || d > 11f) continue;
             if (!Physics.Raycast(c + Vector3.up * 1.5f, Vector3.down, out RaycastHit floor, 3f, walls, QueryTriggerInteraction.Ignore)) continue;
             Vector3 eye = floor.point + Vector3.up * 1.5f;
-            if (Physics.Linecast(eye, enemy, walls, QueryTriggerInteraction.Ignore)) continue;
+            // In sight: nothing in the way until the last metre or so (that's the monster's own body).
+            Vector3 toward = enemy - eye;
+            if (Physics.Raycast(eye, toward.normalized, toward.magnitude - 1.2f, walls, QueryTriggerInteraction.Ignore)) continue;
             if (Physics.CheckCapsule(floor.point + Vector3.up * 0.5f, floor.point + Vector3.up * 1.5f, 0.3f, walls, QueryTriggerInteraction.Ignore)) continue;
             return floor.point;
         }

@@ -66,6 +66,12 @@ public class BillyNpc : MonoBehaviour
         BuildCounter();
         _body = BillyBody.TryCreate(transform);
         if (!_body) _body = LanternBody.Create(transform);
+        // With his model he keeps shop in a dark booth where only his eyes show.
+        if (_body is BillyBody billy)
+        {
+            Booth.Build(transform);
+            billy.GlowEyes();
+        }
         // Music from the radio on the back right of his counter (only if a radio.wav was added).
         Sfx.PlayRadio(transform, new Vector3(0.37f, 1.05f, 0.8f), Plugin.RadioVolume.Value);
         var col = gameObject.AddComponent<CapsuleCollider>();

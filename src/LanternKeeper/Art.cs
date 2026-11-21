@@ -160,6 +160,16 @@ internal static class Art
     private static Texture2D _rays;
     private static Shader _alpha;
 
+    /// A flat see-through black (an even darkness, e.g. inside Billy's booth). Drawn before the additive glows.
+    internal static Material Veil(float alpha)
+    {
+        Material m = Smoke(new Color(0f, 0f, 0f, alpha));
+        m.name = "LK Veil";
+        m.mainTexture = Texture2D.whiteTexture;
+        m.renderQueue = 3000;
+        return m;
+    }
+
     /// Alpha-blended soft puffs (dark ash, smoke): unlike the additive glow, these can be darker than what's behind.
     internal static Material Smoke(Color tint)
     {

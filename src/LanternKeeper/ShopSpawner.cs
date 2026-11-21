@@ -108,6 +108,10 @@ public class ShopSpawner : MonoBehaviour
     /// Tries level points a few metres from the checkout, looking for a wall to put his back to
     /// with room for the counter and a customer in front.
     private static bool FindSpot(Vector3 checkout, out Vector3 pos, out Quaternion rot)
+        => FindSpot(checkout, true, out pos, out rot) || FindSpot(checkout, false, out pos, out rot);
+
+    /// booth: also needs room for Billy's booth (1.8 m wide, 2.5 m tall); tried first, then without.
+    private static bool FindSpot(Vector3 checkout, bool booth, out Vector3 pos, out Quaternion rot)
     {
         pos = default;
         rot = Quaternion.identity;
@@ -134,7 +138,7 @@ public class ShopSpawner : MonoBehaviour
                 && !Physics.CheckSphere(h.point + Vector3.up * 1f, 0.3f, solid, QueryTriggerInteraction.Ignore))
                 origins.Add(h.point);
         }
-        Plugin.Log.LogInfo($"Looking for Billy's spot among {origins.Count} places.");
+        Plugin.Log.LogInfo($"Looking for Billy's spot among {origins.Count} places{(booth ? " (with room for his booth)" : "")}.");
 
         foreach (Vector3 start in origins)
         {
@@ -153,6 +157,7 @@ public class ShopSpawner : MonoBehaviour
 
                 // Room for Billy, the counter, and someone standing at it, away from the checkout.
                 if (Physics.CheckBox(p + Vector3.up * 1.15f, new Vector3(0.36f, 0.9f, 0.36f), r, solid, QueryTriggerInteraction.Ignore)) continue;
+                if (booth && Physics.CheckBox(p + Vector3.up * 1.33f + face * 0.09f, new Vector3(Booth.HalfWidth + 0.02f, 1.15f, 0.54f), r, solid, QueryTriggerInteraction.Ignore)) continue;
                 Vector3 counter = p + face * 0.95f;
                 if (Physics.CheckBox(counter + Vector3.up * 0.55f, new Vector3(0.6f, 0.42f, 0.3f), r, solid, QueryTriggerInteraction.Ignore)) continue;
                 Vector3 customer = p + face * 1.9f;

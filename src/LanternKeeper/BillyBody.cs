@@ -313,6 +313,48 @@ internal class BillyBody : KeeperBody
         _offerSpot = counterSpot;
     }
 
+    // ---------- glowing eyes in the dark ----------
+
+    private Transform[] _eyeGlow, _eyeHalo;
+
+    /// In his dark booth only his eyes show: two glows drawn on top of the darkness, following his eyes and blinks.
+    internal void GlowEyes()
+    {
+        Material core = Art.Glow(new Color(0.85f, 0.93f, 1f) * 1.35f);
+        Material halo = Art.Glow(new Color(0.35f, 0.55f, 1f) * 0.3f);
+        _eyeGlow = new Transform[2];
+        _eyeHalo = new Transform[2];
+        for (int e = 0; e < 2; e++)
+        {
+            _eyeGlow[e] = MeshKit.Part(_root, "Eye Glow", MeshKit.Quad, core, Vector3.zero, Vector3.one * 0.01f, default, false).transform;
+            _eyeHalo[e] = MeshKit.Part(_root, "Eye Halo", MeshKit.Quad, halo, Vector3.zero, Vector3.one * 0.01f, default, false).transform;
+        }
+    }
+
+    private void UpdateEyeGlow(float t)
+    {
+        if (_eyeGlow == null) return;
+        Camera cam = Camera.main;
+        float open = _blink > 0f ? 0.12f : 1f;
+        float s = 0.15f * _size * (0.96f + 0.04f * Mathf.Sin(t * 3.1f));
+        for (int e = 0; e < 2; e++)
+        {
+            Vector3 p = _eyes[e].position;
+            Vector3 toCam = cam ? (cam.transform.position - p).normalized : _root.forward;
+            // A little towards the viewer, so the glow sits in front of the eye itself.
+            p += toCam * (0.07f * _size);
+            _eyeGlow[e].position = p;
+            _eyeHalo[e].position = p;
+            if (cam)
+            {
+                _eyeGlow[e].rotation = cam.transform.rotation;
+                _eyeHalo[e].rotation = cam.transform.rotation;
+            }
+            _eyeGlow[e].localScale = new Vector3(s, s * open, 1f);
+            _eyeHalo[e].localScale = new Vector3(s * 3f, s * 3f * Mathf.Lerp(0.5f, 1f, open), 1f);
+        }
+    }
+
     // ---------- every frame ----------
 
     internal override void Tick(float dt, float t, Vector3 look)
@@ -349,6 +391,7 @@ internal class BillyBody : KeeperBody
             scale[_blinkAxis] = _blink > 0f ? 0.1f : 1f;
             eye.localScale = scale;
         }
+        UpdateEyeGlow(t);
 
         // Gestures.
         float wave = 0f, offer = 0f;
