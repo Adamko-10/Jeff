@@ -9,3 +9,4 @@ models/
 *.glb
 sounds/
 doors-audio/
+handoff/
