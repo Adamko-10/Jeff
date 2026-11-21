@@ -7,6 +7,15 @@
   follows you with his eyes, blinks, waves a tentacle when you come close and points at his counter now and then.
   Without the file he keeps the built-in lantern look.
 - New setting: Billy / Size.
+- The crucifix's light show is remade, in blue-white: a glowing cross rises out of your hand and hangs in the air,
+  a rune circle burns into the floor, chains of light shoot from the cross and spiral up out of the circle to wrap
+  the monster in a column of light with dark ash swirling around it, then everything bursts apart.
+  - Banishing now takes 8 seconds (the monster is held still the whole time).
+  - Level 3 monsters: the chains lock tight after 4 seconds, hold them through the stun and snap when it ends.
+  - Nothing in sight: a small red cross flickers up and shatters.
+- Sound files: a WAV in the mod's `sounds` folder replaces the sound with the same name (`cast`, `fizzle`,
+  `bind`, `chainbreak`, `charge`, `banish`, `crumble`, `hum`), and `radio.wav` plays as music from
+  Billy's radio. New setting: Billy / RadioVolume.
 
 ## 1.0.0
 

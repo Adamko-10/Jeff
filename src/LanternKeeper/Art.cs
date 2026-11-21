@@ -131,6 +131,37 @@ internal static class Art
 
     private static Texture2D _line;
 
+    /// A glowing cross: a bright solid core with a soft halo around it.
+    internal static Texture2D CrossTex => _cross ? _cross : _cross = MakeTex(128, (u, v) =>
+    {
+        float dv = Mathf.Max(Mathf.Abs(u - 0.5f) - 0.06f, Mathf.Abs(v - 0.5f) - 0.42f);       // the upright
+        float dh = Mathf.Max(Mathf.Abs(u - 0.5f) - 0.27f, Mathf.Abs(v - 0.665f) - 0.055f);    // the crossbar
+        float d = Mathf.Max(0f, Mathf.Min(dv, dh));
+        float core = d <= 0f ? 1f : Mathf.Exp(-d / 0.012f);
+        float halo = Mathf.Exp(-d / 0.07f) * 0.55f;
+        float a = Mathf.Clamp01(core + halo) * Mathf.Clamp01((0.5f - Mathf.Max(Mathf.Abs(u - 0.5f), Mathf.Abs(v - 0.5f))) * 12f);
+        return new Color(a, a, a, a);
+    });
+
+    private static Texture2D _cross;
+    private static Shader _alpha;
+
+    /// Alpha-blended soft puffs (dark ash, smoke): unlike the additive glow, these can be darker than what's behind.
+    internal static Material Smoke(Color tint)
+    {
+        if (!_alpha)
+            foreach (string name in new[] { "Legacy Shaders/Particles/Alpha Blended", "Particles/Alpha Blended", "Mobile/Particles/Alpha Blended", "Sprites/Default" })
+            {
+                _alpha = Shader.Find(name);
+                if (_alpha) break;
+            }
+        var m = new Material(_alpha ? _alpha : Shader.Find("Sprites/Default")) { name = "LK Smoke", mainTexture = GlowTex };
+        if (m.HasProperty(TintColor)) m.SetColor(TintColor, new Color(tint.r * 0.5f, tint.g * 0.5f, tint.b * 0.5f, tint.a * 0.5f)); // the legacy shader doubles it
+        if (m.HasProperty(Color_)) m.SetColor(Color_, tint);
+        m.renderQueue = 3050;
+        return m;
+    }
+
     /// Thin glowing ring.
     internal static Texture2D RingTex => _ring ? _ring : _ring = MakeTex(128, (u, v) =>
     {

@@ -15,8 +15,10 @@ internal enum CrucifixOutcome
 /// the host checks the target, runs the effect for everyone, then the crucifix crumbles.
 public class CrucifixItem : MonoBehaviour
 {
-    internal const float BanishBindTime = 2.6f;
-    internal const float StunBindTime = 1.5f;
+    // DOORS' crucifix takes about 8 s (its sound is 8 s of chains and choir), so the banish binds that long;
+    // a level 3 monster's chains lock after 4 s.
+    internal const float BanishBindTime = 7.9f;
+    internal const float StunBindTime = 4f;
     private const float ConeAngle = 40f;
 
     private ItemToggle _toggle;
@@ -34,6 +36,7 @@ public class CrucifixItem : MonoBehaviour
     private Material[] _glowMats;
     private Light _stoneLight;
     private float _glow;     // 0 = idle, 1 = blazing
+    private float _failFlash;
 
     private void Awake()
     {
@@ -76,8 +79,13 @@ public class CrucifixItem : MonoBehaviour
         _glow = Mathf.MoveTowards(_glow, target, Time.deltaTime * (_casting ? 1.6f : 0.8f));
         // Kept moderate: it's held right in front of the camera (the first test washed the screen out to white).
         float pulse = 0.12f + 0.06f * Mathf.Sin(Time.time * 2.2f) + _glow * (0.9f + 0.25f * Mathf.Sin(Time.time * 23f));
+        // Gold at rest, blue-white while casting, a red flash when it fails.
+        if (_failFlash > 0f) _failFlash = Mathf.Max(0f, _failFlash - Time.deltaTime);
+        float fail = Mathf.Clamp01(_failFlash / 0.25f);
+        Color tint = Color.Lerp(Color.Lerp(CrucifixFactory.Gold, CrucifixFx.Holy, _glow), CrucifixFx.FailRed, fail);
+        pulse = Mathf.Max(pulse, fail * 0.9f);
         if (_glowMats != null)
-            foreach (var m in _glowMats) Art.SetEmission(m, CrucifixFactory.Gold * pulse);
+            foreach (var m in _glowMats) Art.SetEmission(m, tint * pulse);
         if (_stoneLight)
         {
             _stoneLight.intensity = 0.25f + _glow * 1.4f;
@@ -124,9 +132,11 @@ public class CrucifixItem : MonoBehaviour
     {
         if (_fizzleCooldown <= 0f)
         {
-            _fizzleCooldown = 0.6f;
+            _fizzleCooldown = 1.2f;
+            _failFlash = 0.5f;
             Sfx.Play(Sfx.Fizzle, transform.position, 0.6f);
-            CrucifixFx.Sparks(transform.position, 14);
+            Camera cam = Camera.main;
+            CrucifixFx.Fail(transform.position, cam ? cam.transform.forward : transform.forward);
         }
         _toggle.ToggleItem(false);
     }

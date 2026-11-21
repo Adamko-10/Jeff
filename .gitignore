@@ -7,3 +7,5 @@ selftest/
 .vs/
 models/
 *.glb
+sounds/
+doors-audio/

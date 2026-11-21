@@ -19,6 +19,7 @@ public class Plugin : BaseUnityPlugin
     internal static ConfigEntry<int> PriceK;
     internal static ConfigEntry<int> MaxOwned;
     internal static ConfigEntry<float> BillySize;
+    internal static ConfigEntry<float> RadioVolume;
     internal static ConfigEntry<float> StunSeconds;
     internal static ConfigEntry<float> CastRange;
 
@@ -32,6 +33,8 @@ public class Plugin : BaseUnityPlugin
             new ConfigDescription("Billy only puts a crucifix on his counter while the team owns fewer than this many.", new AcceptableValueRange<int>(1, 10)));
         BillySize = Config.Bind("Billy", "Size", 1f,
             new ConfigDescription("How big Billy is (1 = his head is 0.8 m wide). Only for his billy.glb model.", new AcceptableValueRange<float>(0.6f, 1.6f)));
+        RadioVolume = Config.Bind("Billy", "RadioVolume", 0.5f,
+            new ConfigDescription("Volume of the music from Billy's radio (0 = off). Only plays with a radio.wav in the mod's sounds folder.", new AcceptableValueRange<float>(0f, 1f)));
         StunSeconds = Config.Bind("Crucifix", "StunSeconds", 12f,
             new ConfigDescription("How long level 3 monsters stay stunned.", new AcceptableValueRange<float>(2f, 60f)));
         CastRange = Config.Bind("Crucifix", "Range", 14f,

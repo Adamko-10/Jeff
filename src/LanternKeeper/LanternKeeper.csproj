@@ -43,7 +43,10 @@
       <GaleFiles Include="$(TargetPath);$(RepoRoot)\icon.png;$(RepoRoot)\manifest.json;$(RepoRoot)\README.md;$(RepoRoot)\CHANGELOG.md" />
       <!-- Billy's model, models\billy.glb: on this PC only (git-ignored, never in the Thunderstore zip). -->
       <GaleFiles Include="$(RepoRoot)\models\billy.glb" Condition="Exists('$(RepoRoot)\models\billy.glb')" />
+      <!-- Sound files (sounds\*.wav; DOORS sounds on Adam's PC): same rule, this PC only. -->
+      <GaleSounds Include="$(RepoRoot)\sounds\*.wav" />
     </ItemGroup>
+    <Copy SourceFiles="@(GaleSounds)" DestinationFolder="$(GaleInstallDir)\sounds" SkipUnchangedFiles="true" Condition="'$(RepoRunningCode)' != '0'" />
     <MakeDir Directories="$(GaleInstallDir)" Condition="'$(RepoRunningCode)' != '0'" />
     <Copy SourceFiles="@(GaleFiles)" DestinationFolder="$(GaleInstallDir)" SkipUnchangedFiles="true" Condition="'$(RepoRunningCode)' != '0'" />
     <Message Importance="high" Condition="'$(RepoRunningCode)' != '0'" Text="Installed into Gale: $(GaleInstallDir)" />
