@@ -98,3 +98,10 @@ Read Status and Open below, then ask Adam what's next. Work only on this PC (REP
 - Publishing: Thunderstore (REPO mods live there; Gale installs from it). Only after Adam's tests, when he says so.
   **2026-11-20, asked after 1.0.0: "Not yet"**. The zip is ready in `dist\` for when he does.
 - Maybe later: a sign over the counter, a voice line or two, the keeper reacting when the crucifix is bought.
+- **2026-11-21: Adam asked to swap the keeper for a "Billy" model and rename him Billy** (`Downloads\
+  Billy_New_Model_textured_and_rigged\...(Roblox_Doors).glb`). Not used: it's a DOORS character (LSPLASH), and its
+  header says "OpenSceneGraph 3.5.6" (typical of models pulled from Sketchfab's viewer), so someone else's work.
+  Nothing was changed. Adam: "alr i'll check what else we can use". A replacement model must be his own or licensed
+  for use in mods, and not a copy of DOORS or another game's character. If he brings one: glTF/GLB is easiest (write a
+  small runtime loader for meshes, skin, textures; no Unity editor here). The rename to Billy alone was offered;
+  he didn't pick it.
