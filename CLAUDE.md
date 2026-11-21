@@ -25,6 +25,16 @@ then ask Adam what's next. Work only on this PC (REPO and Gale live here).
   or the Thunderstore zip (`tools\package.ps1` doesn't take it). Without the file (e.g. a friend in multiplayer, or a
   published copy) Billy has the built-in lantern look from 1.0.0. If Adam wants to publish Billy with a model, it must
   be his own or licensed for mods.
+- **2026-11-21: DOORS sounds, music and a DOORS-style effect** (Adam: "improving sfx for everything by using doors
+  sfx", then "take all crucifix sfx from [the DOORS wiki] ... remake the vfx to be like [two YouTube remakes of the
+  DOORS crucifix animation] ... add doors music aswell"; he picked "Yes, all of it" after seeing the file list and
+  cost). Downloaded from the DOORS wiki (static.wikia.nocookie.net, ~4.1 MB, his OK): CrucifixInAction.mp3,
+  CrucifixFail.mp3, CrucifixGloombatsContaining.ogg, ChainBreak.ogg, 181004943_0.6_Speed.MP3 (charge),
+  Jeff's Jingle (in-game).ogg. Originals in `doors-audio\`, converted (ffmpeg, mono 16-bit WAV) to `sounds\`:
+  cast (InAction), fizzle (Fail from 6.9 s: just its shatter), bind (Containing), chainbreak, charge, radio (the
+  jingle, 32 kHz). Same rule as the model: **this PC only** (both folders git-ignored, the build copies `sounds\` to
+  Gale, never in the zip); without them the built-in synthesized sounds play. The effect itself is our own code
+  (no DOORS art): blue-white instead of gold.
 - Names: mod "Billy" (GUID `Adamko10.Billy`, `Billy.dll`, Gale folder `plugins\Billy\`, config `Adamko10.Billy.cfg`),
   chat `/billy`, `/billy tp`. Kept internally: the project/folder/namespace `LanternKeeper` and the network prefab id
   `LanternKeeper/Billy` (renaming them changes nothing for players).
@@ -38,8 +48,18 @@ then ask Adam what's next. Work only on this PC (REPO and Gale live here).
 - `CrucifixItem.cs`: Use = the item toggle. The holder picks the monster nearest the crosshair (cone 40°, range 14 m,
   line of sight); the host checks it, freezes/stuns it during the bind, then banishes (`EnemyHealth.Hurt`, so the orb
   drops; `Despawn` fallback) or stuns (`StateStunned.Set`), removes the item from the team's items and destroys it.
-- `CrucifixFx.cs`: the light show on every client (sigil, pillar, rings, beam, motes, light, the monster turning
-  gold-white via the game's `_ColorOverlay`, then a banish flash/shockwave or binding tethers for a stun).
+- `CrucifixFx.cs` (DOORS style since 1.1.0): the show on every client, blue-white. A glowing cross (billboard,
+  `Art.CrossTex`) rises out of the hand in 0.8 s and hangs a third of the way to the monster; a rune circle (our
+  sigil + ring + light pool) under it; 2 chains of real links (torus meshes, alternating 90°) shoot from the cross's
+  arms, 3 rise from the circle and spiral up around the monster, tightening; a light column, rising motes, dark ash
+  swirling (alpha-blended `Art.Smoke`); the monster turns white-blue (`_ColorOverlay`). Banish (bind **7.9 s**,
+  matching DOORS' 8 s sound): flash, shockwave, every link flies apart, the cross bursts. Stun (locks at **4 s**):
+  the cross chains shatter, the wrap chains snap tight and hold through the stun, then snap (ChainBreak) as it
+  ends. Fizzle (`FailFx`): a small red cross pops up and shatters into red sparks; the held crucifix flashes red.
+- `Sfx.cs`: built-in sounds are synthesized; any `sounds\<name>.wav` next to the dll replaces one (cast, fizzle,
+  bind, chainbreak, charge, radio, banish, crumble, hum, chime, choir; 16-bit PCM or 32-bit float). The radio
+  loops on the counter's back right through the game's **music** volume (config Billy/RadioVolume, 0.5), thin up
+  close (high-pass) and muffled further away (low-pass by distance), like DOORS' radio.
 - `Keeper.cs` (`BillyNpc`): Billy is a REPOLib network prefab (so everyone sees him in the same spot); his counter and
   body are built per client. It picks where he looks (nearest player within 10 m, else idly around), greets (wave +
   hum) when someone comes within 4.5 m, points at the counter every 14-24 s, and hands that to his body.
@@ -61,7 +81,8 @@ then ask Adam what's next. Work only on this PC (REPO and Gale live here).
 - `BillyCommands.cs` (Adam asked 2026-11-18 for a way to check if the keeper spawned and teleport to him): chat
   commands in normal chat (REPOLib, not debug-only): `/billy` = is he here, how far, crucifix on the counter (the
   log also says which look he has); `/billy tp` = puts you at his counter facing him.
-- `Sfx.cs`: synthesized sounds (chime, choir swell, banish boom, stun hit, fizzle, crumble, the keeper's hum).
+- Built-in sounds (`Sfx.cs`, synthesized): chime, choir swell (8.5 s), banish boom, bind hit, chain snap, fizzle,
+  crumble, Billy's hum.
 - Icon: `icon.png` from `tools/icon/make_icon.js` (pixel art, Adam's style; 64x64 x4).
 
 ## Build and test
@@ -121,6 +142,14 @@ then ask Adam what's next. Work only on this PC (REPO and Gale live here).
   the counter; the thin lines above his head are the shop's hanging cables). Screenshots: `selftest\run6-billy`.
   Normal build installed in Gale (`plugins\Billy\` with `billy.glb`). Not checked yet: the wave/point gestures and
   the blink up close (the front screenshots were motion-blurred), and how he looks to Adam in game.
+- **DOORS sounds + effect remake (2026-11-21, same branch)**: run 7 = 23/23, but the effect read washed-out
+  yellow-white (too bright: it maxed out to white, and REPO's warm colour grading turned the white cream). Fixed:
+  deeper blue (`Holy` 0.22/0.52/1), about half the brightness, smaller cross with a tighter halo, ash drawn after the
+  light. Run 8 = **23/23** and it reads right (clean glowing cross, distinct pale-blue links, chains spiralling the
+  Robe, rune circle, dark ash). Screenshots: `selftest\run7-doors-fx`, `selftest\run8-doors-fx-blue`. All 6 sound
+  files load (cast 13.7 s, radio 120 s). Not checked: how the sounds and radio sound to Adam (volumes are a guess:
+  cast 0.75, fizzle 0.6, radio 0.5 via the music volume), the fizzle's red cross (not screenshotted), and a small
+  monster's column (thin, hidden behind the held crucifix from the player's view).
 
 ## Packaging
 - `powershell -File tools\package.ps1`: release build (no self-test) + `dist\<name>-<version>.zip` with
