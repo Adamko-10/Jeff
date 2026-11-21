@@ -31,8 +31,8 @@ then ask Adam what's next. Work only on this PC (REPO and Gale live here).
   cost). Downloaded from the DOORS wiki (static.wikia.nocookie.net, ~4.1 MB, his OK): CrucifixInAction.mp3,
   CrucifixFail.mp3, CrucifixGloombatsContaining.ogg, ChainBreak.ogg, 181004943_0.6_Speed.MP3 (charge),
   Jeff's Jingle (in-game).ogg. Originals in `doors-audio\`, converted (ffmpeg, mono 16-bit WAV) to `sounds\`:
-  cast (InAction), fizzle (Fail from 6.9 s: just its shatter), bind (Containing), chainbreak, charge, radio (the
-  jingle, 32 kHz). Same rule as the model: **this PC only** (both folders git-ignored, the build copies `sounds\` to
+  cast (InAction), castfail (the whole Fail, for level 3), fizzle (Fail from 6.9 s), bind (Containing), chainbreak,
+  charge, radio (the jingle, 32 kHz). Same rule as the model: **this PC only** (both folders git-ignored, the build copies `sounds\` to
   Gale, never in the zip); without them the built-in synthesized sounds play. The effect itself is our own code
   (no DOORS art): blue-white instead of gold.
 - Names: mod "Billy" (GUID `Adamko10.Billy`, `Billy.dll`, Gale folder `plugins\Billy\`, config `Adamko10.Billy.cfg`),
@@ -48,15 +48,26 @@ then ask Adam what's next. Work only on this PC (REPO and Gale live here).
 - `CrucifixItem.cs`: Use = the item toggle. The holder picks the monster nearest the crosshair (cone 40°, range 14 m,
   line of sight); the host checks it, freezes/stuns it during the bind, then banishes (`EnemyHealth.Hurt`, so the orb
   drops; `Despawn` fallback) or stuns (`StateStunned.Set`), removes the item from the team's items and destroys it.
-- `CrucifixFx.cs` (DOORS style since 1.1.0): the show on every client, blue-white. A glowing cross (billboard,
-  `Art.CrossTex`) rises out of the hand in 0.8 s and hangs a third of the way to the monster; a rune circle (our
-  sigil + ring + light pool) under it; 2 chains of real links (torus meshes, alternating 90°) shoot from the cross's
-  arms, 3 rise from the circle and spiral up around the monster, tightening; a light column, rising motes, dark ash
-  swirling (alpha-blended `Art.Smoke`); the monster turns white-blue (`_ColorOverlay`). Banish (bind **7.9 s**,
-  matching DOORS' 8 s sound): flash, shockwave, every link flies apart, the cross bursts. Stun (locks at **4 s**):
-  the cross chains shatter, the wrap chains snap tight and hold through the stun, then snap (ChainBreak) as it
-  ends. Fizzle (`FailFx`): a small red cross pops up and shatters into red sparks; the held crucifix flashes red.
-- `Sfx.cs`: built-in sounds are synthesized; any `sounds\<name>.wav` next to the dll replaces one (cast, fizzle,
+- `CrucifixFx.cs` (DOORS style since 1.1.0): the show on every client. Start (both outcomes, blue-white): a 3D
+  cross in 6 pieces (emissive cubes) rises out of the hand in 0.8 s and hangs a third of the way to the monster,
+  facing the holder, with a halo and slowly turning god rays (`Art.RaysTex`); a rune circle (our sigil + ring + light
+  pool) under the monster; 2 chains of real links (torus meshes, alternating 90°) hang from the cross's arm tips
+  (they swing round with it), 3 rise from the circle and spiral up around the monster, tightening; pulses of light
+  run along the chains (links bulge); a light column, rising motes, dark ash (alpha-blended `Art.Smoke`); the monster
+  turns white-blue (`_ColorOverlay`).
+  - Banish (bind **7.9 s**, DOORS' crucifix sound is 8 s): the cross spins up over the last 1.7 s, then a flash,
+    shockwave, light streaks (stretched particles), every link flies apart, the cross bursts and fades.
+  - **Level 3 (bind 8 s)** (Adam, 2026-11-21: "make it red when a t3 gets crucified and its like rotating and animated
+    and slows down and visibly starts cracking and then shatters"): from 1.8 s everything turns red (cross, chains,
+    circle, column, light, the monster's overlay, the held crucifix); from 2.2 s the cross spins fast and slows down
+    (stuttering near the end); 6 glowing cracks spread over both faces from 4.6 s; the pieces tremble and split apart
+    in the last 1.3 s; at 8 s it shatters (pieces fly, red streaks and sparks), in time with DOORS' fail sound
+    (`castfail`, its glass shatter is at 8.05 s). The wrap chains then snap tight and hold the monster (dim red,
+    pulsing) through the 12 s stun and snap (ChainBreak) at its end.
+  - Fizzle (`FailFx`): a small red cross pops up and shatters into red sparks; the held crucifix flashes red.
+  - The ending sound is the cast file's own end (Adam: swap "that high pitch sfx to just the crucifix ending sfx"):
+    with a cast file, no built-in Banish burst and no crumble sound play (the built-ins still play without files).
+- `Sfx.cs`: built-in sounds are synthesized; any `sounds\<name>.wav` next to the dll replaces one (cast, castfail, fizzle,
   bind, chainbreak, charge, radio, banish, crumble, hum, chime, choir; 16-bit PCM or 32-bit float). The radio
   loops on the counter's back right through the game's **music** volume (config Billy/RadioVolume, 0.5), thin up
   close (high-pass) and muffled further away (low-pass by distance), like DOORS' radio.
@@ -150,6 +161,16 @@ then ask Adam what's next. Work only on this PC (REPO and Gale live here).
   files load (cast 13.7 s, radio 120 s). Not checked: how the sounds and radio sound to Adam (volumes are a guess:
   cast 0.75, fizzle 0.6, radio 0.5 via the music volume), the fizzle's red cross (not screenshotted), and a small
   monster's column (thin, hidden behind the held crucifix from the player's view).
+- **Red level 3 + effect polish (2026-11-21, same branch)**, after Adam's first play ("so far i like this"): his asks
+  above (red, spin, slow, crack, shatter; end on the crucifix sound only; better effects). Runs 9-11 all 23/23.
+  Run 9: worked, but the cracks were invisible and the red went orange (too bright under the warm grading). Fixed: red
+  dimmed (`RedDim`), dark base colours on the cross and links (the glow carries the colour, scene light can't wash it
+  out: chains now read blue even in the yellow-graded mine), cracks rebuilt as thin glowing strips through the cross
+  (line renderers didn't show) and the cross darkens as it cracks. Run 11 (`selftest\run11-cracks`, see
+  `overview.png` and `cracks.png`): white-hot cracks spreading over the dark red spinning cross, pieces splitting,
+  shatter at 8 s. Twice REPO froze at start with its console title "Select BepInEx..." (QuickEdit selection in the
+  BepInEx console pauses the game; a click on the console as it opens): killed and relaunched, fine. Not checked by
+  ear: the sound timing in game (shatter at 8.05 s in the fail sound vs the effect at 8 s).
 
 ## Packaging
 - `powershell -File tools\package.ps1`: release build (no self-test) + `dist\<name>-<version>.zip` with
