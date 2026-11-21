@@ -11,9 +11,10 @@
   a rune circle burns into the floor, chains of light shoot from the cross and spiral up out of the circle to wrap
   the monster in a column of light with dark ash swirling around it, then everything bursts apart.
   - Banishing now takes 8 seconds (the monster is held still the whole time).
-  - Level 3 monsters: the chains lock tight after 4 seconds, hold them through the stun and snap when it ends.
+  - Level 3 monsters: the light turns red, the cross spins, slows down, cracks and shatters after 8 seconds;
+    the chains then hold the monster through the stun and snap when it ends.
   - Nothing in sight: a small red cross flickers up and shatters.
-- Sound files: a WAV in the mod's `sounds` folder replaces the sound with the same name (`cast`, `fizzle`,
+- Sound files: a WAV in the mod's `sounds` folder replaces the sound with the same name (`cast`, `castfail` (a level 3 cast), `fizzle`,
   `bind`, `chainbreak`, `charge`, `banish`, `crumble`, `hum`), and `radio.wav` plays as music from
   Billy's radio. New setting: Billy / RadioVolume.
 

@@ -8,7 +8,7 @@ Billy, a quiet shopkeeper, now runs a counter in the shop. He sells one thing: a
 - In a level, hold it, look at a monster and press **Use** (the item use key).
 - A glowing cross rises out of your hand, a rune circle burns into the floor, and chains of light wrap the monster in a column of light.
   - **Small and medium monsters (levels 1 and 2)** are banished in a flash of light. They still drop their orb.
-  - **Big monsters (level 3)** are bound and stunned (12 seconds by default).
+  - **Big monsters (level 3)** are too strong: the light turns red, the cross cracks and shatters, and the chains hold them stunned (12 seconds by default).
 - One use: the crucifix crumbles to golden dust afterwards.
 - Range is 14 m by default, and the monster must be in sight. With nothing in sight, a small red cross shatters and you keep the crucifix.
 
@@ -38,7 +38,7 @@ His look comes from a model file, `billy.glb`, in the mod's folder (the file isn
 
 ## Your own sounds
 
-A 16-bit WAV file in the mod's `sounds` folder replaces the built-in sound with the same name: `cast` (the whole cast), `fizzle`, `bind` (chains lock on a level 3 monster), `chainbreak` (its stun ends), `charge` (the cross rises), `banish`, `crumble`, `hum`. A `radio.wav` plays as music from Billy's radio. They play only for the players who have them.
+A 16-bit WAV file in the mod's `sounds` folder replaces the built-in sound with the same name: `cast` (the whole cast), `castfail` (the whole cast on a level 3 monster, ending as the cross shatters), `fizzle`, `bind` (chains lock on a level 3 monster), `chainbreak` (its stun ends), `charge` (the cross rises), `banish`, `crumble`, `hum`. A `radio.wav` plays as music from Billy's radio. They play only for the players who have them.
 
 ## Multiplayer
 
