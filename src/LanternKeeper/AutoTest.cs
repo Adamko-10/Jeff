@@ -225,8 +225,8 @@ public class AutoTest : MonoBehaviour
         Check(how == "cast", $"{tag}: crucifix used on it ({how}, held by player: {cross.HeldForTest})");
         float t0 = Time.time;
         float[] shots = level == EnemyParent.Difficulty.Difficulty1
-            ? new[] { 0.5f, 1.2f, 2.2f, 3.5f, 5.5f, 7.6f, 8.15f, 9.5f }
-            : new[] { 0.6f, 1.6f, 3f, 4.4f, 8f, 15.8f };
+            ? new[] { 0.5f, 1.2f, 2.2f, 3.5f, 5.5f, 7.0f, 7.6f, 8.05f, 9.5f }
+            : new[] { 0.6f, 2.5f, 3f, 5.5f, 6.8f, 7.6f, 8f, 8.3f, 19.8f };
         int i = 1;
         foreach (float at in shots)
         {

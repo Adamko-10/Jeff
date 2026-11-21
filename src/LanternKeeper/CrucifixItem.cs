@@ -15,10 +15,10 @@ internal enum CrucifixOutcome
 /// the host checks the target, runs the effect for everyone, then the crucifix crumbles.
 public class CrucifixItem : MonoBehaviour
 {
-    // DOORS' crucifix takes about 8 s (its sound is 8 s of chains and choir), so the banish binds that long;
-    // a level 3 monster's chains lock after 4 s.
+    // DOORS' crucifix takes about 8 s (its sound is 8 s of chains and choir), so the banish binds that long.
+    // On a level 3 monster the cross cracks and shatters at 8 s, where DOORS' fail sound shatters (8.05 s).
     internal const float BanishBindTime = 7.9f;
-    internal const float StunBindTime = 4f;
+    internal const float StunBindTime = 8f;
     private const float ConeAngle = 40f;
 
     private ItemToggle _toggle;
@@ -82,6 +82,8 @@ public class CrucifixItem : MonoBehaviour
         // Gold at rest, blue-white while casting, a red flash when it fails.
         if (_failFlash > 0f) _failFlash = Mathf.Max(0f, _failFlash - Time.deltaTime);
         float fail = Mathf.Clamp01(_failFlash / 0.25f);
+        // On a level 3 monster it turns red along with the cast.
+        if (_casting && _castOutcome == CrucifixOutcome.Stun) fail = Mathf.Max(fail, Mathf.Clamp01((Time.time - _castTime - 1.8f) / 1.4f));
         Color tint = Color.Lerp(Color.Lerp(CrucifixFactory.Gold, CrucifixFx.Holy, _glow), CrucifixFx.FailRed, fail);
         pulse = Mathf.Max(pulse, fail * 0.9f);
         if (_glowMats != null)
@@ -360,15 +362,21 @@ public class CrucifixItem : MonoBehaviour
         _casting = false;
     }
 
+    private CrucifixOutcome _castOutcome;
+    private float _castTime;
+
     private void CastStart(EnemyParent ep, CrucifixOutcome outcome)
     {
         _casting = true;
+        _castOutcome = outcome;
+        _castTime = Time.time;
         _fx = CrucifixFx.Begin(this, ep, outcome);
     }
 
     private void CastEnd(CrucifixOutcome outcome, float stunSeconds)
     {
+        bool quiet = _fx && _fx.QuietEnd;
         if (_fx) _fx.Finale(stunSeconds);
-        CrucifixFx.CrumbleAt(this);
+        CrucifixFx.CrumbleAt(this, quiet);
     }
 }

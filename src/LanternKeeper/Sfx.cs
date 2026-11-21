@@ -6,7 +6,7 @@ namespace LanternKeeper;
 
 /// The sounds. Built in: synthesized in code at start-up (our own, no recorded audio).
 /// On top of that, a WAV file in the mod's "sounds" folder replaces the sound with the same name
-/// (cast, fizzle, bind, chainbreak, charge, radio, banish, crumble, hum, chime, choir). Those files are
+/// (cast, castfail, fizzle, bind, chainbreak, charge, radio, banish, crumble, hum, chime, choir). Those files are
 /// whatever the player put there (on Adam's PC: DOORS sounds); they're never part of the mod itself.
 internal static class Sfx
 {
@@ -15,6 +15,7 @@ internal static class Sfx
     internal static AudioClip Chime;      // the crucifix lights up (built-in cast)
     internal static AudioClip Choir;      // the binding swell (built-in cast)
     internal static AudioClip Cast;       // the whole cast, if a file gives one (replaces Chime + Choir)
+    internal static AudioClip CastFail;   // the whole cast on a level 3 monster, ending as the cross shatters (file only)
     internal static AudioClip Charge;     // the cross rises out of the hand (file only)
     internal static AudioClip Banish;     // the final flash
     internal static AudioClip Bind;       // the chains lock on a level 3 monster
@@ -126,6 +127,7 @@ internal static class Sfx
             switch (name)
             {
                 case "cast": Cast = clip; break;
+                case "castfail": CastFail = clip; break;
                 case "charge": Charge = clip; break;
                 case "banish": Banish = clip; break;
                 case "bind": Bind = clip; break;

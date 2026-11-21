@@ -144,6 +144,20 @@ internal static class Art
     });
 
     private static Texture2D _cross;
+
+    /// God rays: uneven streaks of light fanning out from a bright centre.
+    internal static Texture2D RaysTex => _rays ? _rays : _rays = MakeTex(256, (u, v) =>
+    {
+        Vector2 p = new Vector2(u - 0.5f, v - 0.5f) * 2f;
+        float r = p.magnitude;
+        float ang = Mathf.Atan2(p.y, p.x);
+        float streaks = Mathf.Pow(Mathf.Abs(Mathf.Sin(ang * 7f) * 0.55f + Mathf.Sin(ang * 13f + 1.3f) * 0.3f + Mathf.Sin(ang * 23f + 4.1f) * 0.15f), 5f);
+        float a = streaks * Mathf.Pow(Mathf.Clamp01(1f - r), 1.6f) + Mathf.Exp(-r * r / 0.02f) * 0.8f;
+        a = Mathf.Clamp01(a) * Mathf.Clamp01((1f - r) * 8f);
+        return new Color(a, a, a, a);
+    });
+
+    private static Texture2D _rays;
     private static Shader _alpha;
 
     /// Alpha-blended soft puffs (dark ash, smoke): unlike the additive glow, these can be darker than what's behind.

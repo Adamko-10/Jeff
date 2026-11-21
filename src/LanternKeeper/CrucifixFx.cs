@@ -4,25 +4,37 @@ using UnityEngine;
 namespace LanternKeeper;
 
 /// The crucifix's show, played on every player's screen, in the style of DOORS' crucifix (Adam, 2026-11-21:
-/// "remake the vfx to be like this", two YouTube remakes of the DOORS crucifix animation). Blue-white holy light:
-/// a glowing cross rises out of the holder's hand and hangs in the air, a rune circle burns into the floor under the
-/// monster, chains of light shoot from the cross and rise out of the circle to wrap the monster inside a column of
-/// light with dark ash swirling around it. Then a burst banishes it (levels 1-2), or the chains lock tight and hold it
-/// until the stun ends and they snap (level 3). Made in code: our own meshes, textures and particles.
+/// "remake the vfx to be like this", two YouTube remakes of the DOORS crucifix animation). Made in code: our own
+/// meshes, textures and particles.
+/// Both outcomes start the same, in blue-white holy light: a glowing 3D cross rises out of the holder's hand and
+/// hangs in the air with god rays behind it, a rune circle burns into the floor under the monster, chains of light
+/// shoot from the cross's arms and rise out of the circle to wrap the monster inside a column of light with dark ash
+/// swirling around it, pulses of light running down the chains.
+/// - Banish (levels 1-2), 7.9 s: the cross spins up and everything bursts apart in a flash; the monster dies.
+/// - Level 3, 8 s (Adam: "make it red when a t3 gets crucified ... rotating and animated and slows down and visibly
+///   starts cracking and then shatters"): the light turns red, the cross spins fast and slows down, glowing cracks
+///   spread over it, its pieces split apart, and at 8 s it shatters (in time with DOORS' fail sound). The chains snap
+///   tight and hold the monster through the stun, then snap.
 public class CrucifixFx : MonoBehaviour
 {
     internal static readonly Color Holy = new Color(0.22f, 0.52f, 1f);
     internal static readonly Color Core = new Color(0.62f, 0.82f, 1f);
     internal static readonly Color FailRed = new Color(1f, 0.2f, 0.24f);
+    private static readonly Color HolyRed = new Color(1f, 0.14f, 0.16f);
+    private static readonly Color CoreRed = new Color(1f, 0.5f, 0.46f);
+    private static readonly Color CrackGlow = new Color(1f, 0.85f, 0.7f);
     private static readonly int OverlayColor = Shader.PropertyToID("_ColorOverlay");
     private static readonly int OverlayAmount = Shader.PropertyToID("_ColorOverlayAmount");
+    private static readonly int ColorId = Shader.PropertyToID("_Color");
 
-    // Timeline, in seconds from the cast (the same start for both outcomes).
+    // Timeline, in seconds from the cast.
     private const float RiseTime = 0.8f;
     private const float CircleAt = 0.25f, CircleDur = 0.75f;
     private const float CrossChainsAt = 0.7f, CrossChainsDur = 0.7f;
     private const float WrapChainsAt = 1.1f, WrapStagger = 0.25f, WrapDur = 1.3f;
     private const float ColumnAt = 0.9f, ColumnDur = 0.9f;
+    private const float RedAt = 1.8f, RedDur = 1.4f;        // level 3: blue turns red
+    private const float SpinAt = 2.2f;                      // level 3: the cross starts spinning
     private const float ShatterTime = 0.8f;
     private const int CurvePoints = 48;
 
@@ -33,7 +45,6 @@ public class CrucifixFx : MonoBehaviour
         public float Start, Duration;
         public Transform[] Links;
         public LineRenderer Glow;
-        public Material LinkMat;
         public readonly Vector3[] Curve = new Vector3[CurvePoints];
         public readonly float[] Along = new float[CurvePoints];
         public bool Shattered;
@@ -41,22 +52,43 @@ public class CrucifixFx : MonoBehaviour
         public Vector3[] Vel, Spin;
     }
 
+    private class Piece
+    {
+        public Transform T;
+        public Vector3 Home, Out, Vel, Spin;
+        public Quaternion Jitter = Quaternion.identity;
+    }
+
+    private class Crack
+    {
+        public Transform[] Segs;     // one glowing strip per straight bit
+        public Vector3[] Points;
+        public float At;
+    }
+
     private Transform _item;
     private EnemyParent _enemy;
     private CrucifixOutcome _outcome;
     private float _bind, _t;
-    private bool _finale, _broken;
+    private bool _finale, _broken, _rumbled;
     private float _finaleT, _stunSeconds, _lifeAfterFinale;
-    private bool _rumbled;
+    private float _red; // 0 = holy blue, 1 = red (level 3)
 
     private Vector3 _center, _ground, _itemStart, _hover;
     private float _radius = 0.9f, _wrapTop = 1.5f, _size = 1f;
     private float _linkL, _linkW, _spacing;
 
     private readonly List<Material> _mats = new();
-    private Transform _cross, _crossHalo;
-    private Material _crossMat, _crossHaloMat;
+    // The cross.
+    private Transform _cross, _crossHalo, _rays;
+    private Material _crossMat, _crossHaloMat, _raysMat, _crackMat;
     private Light _crossLight;
+    private readonly List<Piece> _pieces = new();
+    private readonly List<Crack> _cracks = new();
+    private float _crossYaw, _spin;
+    private bool _crossBroken;
+    private float _crossBrokenT;
+    // The floor, column, particles, chains.
     private Transform _circle, _circleRing, _circlePool;
     private Material _circleMat, _circleRingMat, _circlePoolMat;
     private Transform _pillarInner, _pillarOuter;
@@ -72,6 +104,12 @@ public class CrucifixFx : MonoBehaviour
 
     private static Mesh _linkMesh;
     private static Mesh LinkMesh => _linkMesh ? _linkMesh : _linkMesh = MeshKit.Torus(0.5f, 0.13f, 14, 6);
+
+    private Color H => Color.Lerp(Holy, HolyRed, _red);
+    private Color C => Color.Lerp(Core, CoreRed, _red);
+    private bool Stun => _outcome == CrucifixOutcome.Stun;
+    /// Red is dimmed a little: at full brightness it maxes out and REPO's warm grading turns it orange.
+    private float RedDim => Mathf.Lerp(1f, 0.6f, _red);
 
     internal static CrucifixFx Begin(CrucifixItem item, EnemyParent enemy, CrucifixOutcome outcome)
     {
@@ -135,20 +173,22 @@ public class CrucifixFx : MonoBehaviour
         _light.shadows = LightShadows.None;
 
         if (enemy && enemy.Enemy && enemy.Enemy.HasHealth) _overlay = enemy.Enemy.Health.instancedMaterials;
-        if (_overlay != null)
-            foreach (Material m in _overlay)
-                if (m) m.SetColor(OverlayColor, Core);
 
-        // Sounds: the whole cast from a file (DOORS' crucifix sound on Adam's PC), else our chime and choir.
-        if (Sfx.Cast) _castSound = Sfx.Play(Sfx.Cast, _center, 0.75f, 1f, 45f);
+        // Sounds: the whole cast from a file (DOORS' crucifix sounds on Adam's PC: the fail one on a level 3
+        // monster, its shatter lands at 8 s), else our own chime and choir.
+        AudioClip cast = Stun && Sfx.CastFail ? Sfx.CastFail : Sfx.Cast;
+        if (cast) _castSound = Sfx.Play(cast, _center, 0.75f, 1f, 45f);
         else
         {
             Sfx.Play(Sfx.Chime, _itemStart, 0.75f);
-            _castSound = Sfx.Play(Sfx.Choir, _center, 0.8f, _outcome == CrucifixOutcome.Banish ? 1f : 0.94f, 35f);
+            _castSound = Sfx.Play(Sfx.Choir, _center, 0.8f, Stun ? 0.94f : 1f, 35f);
         }
         if (Sfx.Charge) Sfx.Play(Sfx.Charge, _itemStart, 0.45f);
         Shake(2.5f, 2f, 12f, _itemStart, 0.4f);
     }
+
+    /// True when the cast sound came from a file: its own ending is the ending (no extra burst or crumble sounds).
+    private bool FileCast => Stun ? Sfx.CastFail || Sfx.Cast : Sfx.Cast;
 
     /// Where the cross hangs: a third of the way from the holder to the monster, above both.
     private Vector3 HoverPoint()
@@ -157,7 +197,6 @@ public class CrucifixFx : MonoBehaviour
         toward.y = 0f;
         Vector3 p = _itemStart + toward * 0.35f;
         p.y = Mathf.Max(_itemStart.y, _center.y) + 0.65f + _radius * 0.2f;
-        // Stay under the ceiling.
         if (Physics.Raycast(p + Vector3.down * 0.6f, Vector3.up, out RaycastHit hit, 1.6f, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore))
             p.y = Mathf.Min(p.y, hit.point.y - 0.75f);
         return p;
@@ -172,12 +211,32 @@ public class CrucifixFx : MonoBehaviour
         return m;
     }
 
+    /// A 3D cross in six pieces (so it can crack apart), height 1 in its own space, the crossing at y = 0.185.
     private void BuildCross()
     {
+        _raysMat = Mat(Color.clear, Art.RaysTex);
         _crossHaloMat = Mat(Color.clear, Art.GlowTex);
-        _crossMat = Mat(Color.clear, Art.CrossTex);
+        _rays = MeshKit.Part(transform, "Rays", MeshKit.Quad, _raysMat, Vector3.zero, Vector3.one * 0.01f, default, false).transform;
         _crossHalo = MeshKit.Part(transform, "Cross Halo", MeshKit.Quad, _crossHaloMat, Vector3.zero, Vector3.one * 0.01f, default, false).transform;
-        _cross = MeshKit.Part(transform, "Cross", MeshKit.Quad, _crossMat, Vector3.zero, Vector3.one * 0.01f, default, false).transform;
+
+        _cross = MeshKit.Pivot(transform, "Cross", Vector3.zero);
+        _crossMat = Art.Lit(Core, 0f, 0.5f, Holy * 1.4f);
+        _mats.Add(_crossMat);
+        Vector3 crossing = new Vector3(0f, 0.185f, 0f);
+        void AddPiece(string name, Vector3 center, Vector3 size)
+        {
+            GameObject g = MeshKit.Part(_cross, name, MeshKit.Cube, _crossMat, center, size, default, false);
+            Vector3 away = center - crossing;
+            _pieces.Add(new Piece { T = g.transform, Home = center, Out = away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.up });
+        }
+        const float w = 0.14f, d = 0.08f;
+        AddPiece("Foot", new Vector3(0f, -0.34f, 0f), new Vector3(w, 0.32f, d));
+        AddPiece("Shaft", new Vector3(0f, -0.04f, 0f), new Vector3(w, 0.28f, d));
+        AddPiece("Heart", new Vector3(0f, 0.185f, 0f), new Vector3(w, 0.17f, d));
+        AddPiece("Head", new Vector3(0f, 0.385f, 0f), new Vector3(w, 0.23f, d));
+        AddPiece("Arm L", new Vector3(-0.185f, 0.185f, 0f), new Vector3(0.23f, w, d));
+        AddPiece("Arm R", new Vector3(0.185f, 0.185f, 0f), new Vector3(0.23f, w, d));
+
         var lightGo = new GameObject("Cross Light");
         lightGo.transform.SetParent(_cross, false);
         _crossLight = lightGo.AddComponent<Light>();
@@ -186,6 +245,33 @@ public class CrucifixFx : MonoBehaviour
         _crossLight.range = 4f;
         _crossLight.intensity = 0f;
         _crossLight.shadows = LightShadows.None;
+
+        if (!Stun) return;
+        // Cracks (level 3 only), on both faces, spreading out from the crossing one after another.
+        _crackMat = Art.Lit(CrackGlow, 0f, 0.5f, CrackGlow * 3f);
+        _mats.Add(_crackMat);
+        Vector3[][] paths =
+        {
+            new[] { new Vector3(0f, 0.18f), new Vector3(0.03f, 0.08f), new Vector3(-0.02f, -0.02f), new Vector3(0.025f, -0.12f), new Vector3(-0.01f, -0.22f), new Vector3(0.03f, -0.33f), new Vector3(-0.01f, -0.45f) },
+            new[] { new Vector3(-0.01f, 0.19f), new Vector3(-0.08f, 0.21f), new Vector3(-0.13f, 0.165f), new Vector3(-0.2f, 0.205f), new Vector3(-0.28f, 0.175f) },
+            new[] { new Vector3(0.01f, 0.18f), new Vector3(0.09f, 0.16f), new Vector3(0.15f, 0.205f), new Vector3(0.22f, 0.17f), new Vector3(0.285f, 0.2f) },
+            new[] { new Vector3(0f, 0.2f), new Vector3(-0.03f, 0.28f), new Vector3(0.025f, 0.36f), new Vector3(-0.02f, 0.44f), new Vector3(0.01f, 0.49f) },
+            new[] { new Vector3(0.025f, -0.12f), new Vector3(0.055f, -0.16f), new Vector3(0.05f, -0.21f) },
+            new[] { new Vector3(-0.13f, 0.165f), new Vector3(-0.15f, 0.12f) },
+        };
+        float[] at = { 4.6f, 5.2f, 5.6f, 6.0f, 6.5f, 6.9f };
+        for (int i = 0; i < paths.Length; i++)
+        {
+            // Each straight bit of a crack is a thin glowing strip right through the cross (so it shows on both faces).
+            var crack = new Crack { Points = paths[i], At = at[i], Segs = new Transform[paths[i].Length - 1] };
+            for (int s = 0; s < crack.Segs.Length; s++)
+            {
+                GameObject seg = MeshKit.Part(_cross, "Crack", MeshKit.Cube, _crackMat, crack.Points[s], Vector3.one * 0.0001f, default, false);
+                seg.SetActive(false);
+                crack.Segs[s] = seg.transform;
+            }
+            _cracks.Add(crack);
+        }
     }
 
     private void BuildCircle()
@@ -282,15 +368,16 @@ public class CrucifixFx : MonoBehaviour
 
     private void AddChain(bool fromCross, int index, float start, float duration, float maxLength)
     {
-        var c = new Chain { FromCross = fromCross, Index = index, Start = start, Duration = duration, LinkMat = fromCross ? _crossLinkMat : _wrapLinkMat };
+        var c = new Chain { FromCross = fromCross, Index = index, Start = start, Duration = duration };
         int n = Mathf.Clamp(Mathf.CeilToInt(maxLength / _spacing), 4, 160);
         c.Links = new Transform[n];
         c.Vel = new Vector3[n];
         c.Spin = new Vector3[n];
         Transform parent = MeshKit.Pivot(transform, fromCross ? "Cross Chain" : "Wrap Chain", Vector3.zero);
+        Material mat = fromCross ? _crossLinkMat : _wrapLinkMat;
         for (int k = 0; k < n; k++)
         {
-            GameObject link = MeshKit.Part(parent, "Link", LinkMesh, c.LinkMat, Vector3.zero, Vector3.one * 0.001f, default, false);
+            GameObject link = MeshKit.Part(parent, "Link", LinkMesh, mat, Vector3.zero, Vector3.one * 0.001f, default, false);
             link.SetActive(false);
             c.Links[k] = link.transform;
         }
@@ -383,6 +470,33 @@ public class CrucifixFx : MonoBehaviour
         ps.Play();
     }
 
+    /// Streaks of light shooting out from a point (stretched along their flight).
+    internal static void Streaks(Vector3 pos, int count, float speed, Color a, Color b, float length = 0.12f)
+    {
+        ParticleSystem ps = Particles(null, "LK Streaks", count + 10, false, pos);
+        var main = ps.main;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.25f, 0.55f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(speed * 0.5f, speed);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.03f, 0.07f);
+        main.startColor = new ParticleSystem.MinMaxGradient(a, b);
+        main.stopAction = ParticleSystemStopAction.Destroy;
+        var noise = ps.noise;
+        noise.enabled = false;
+        var em = ps.emission;
+        em.rateOverTime = 0f;
+        em.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)count) });
+        var shape = ps.shape;
+        shape.enabled = true;
+        shape.shapeType = ParticleSystemShapeType.Sphere;
+        shape.radius = 0.1f;
+        var r = ps.GetComponent<ParticleSystemRenderer>();
+        r.renderMode = ParticleSystemRenderMode.Stretch;
+        r.lengthScale = 2f;
+        r.velocityScale = length;
+        ps.gameObject.SetActive(true);
+        ps.Play();
+    }
+
     private static void Shake(float strength, float time, float distance, Vector3 at, float fade)
     {
         if (GameDirector.instance && GameDirector.instance.CameraShake)
@@ -397,12 +511,15 @@ public class CrucifixFx : MonoBehaviour
         _finale = true;
         _finaleT = 0f;
         _stunSeconds = stunSeconds;
-        _lifeAfterFinale = _outcome == CrucifixOutcome.Banish ? 2.6f : stunSeconds + 1f;
+        _lifeAfterFinale = Stun ? stunSeconds + 1f : 2.6f;
 
-        if (_outcome == CrucifixOutcome.Banish)
+        if (!Stun)
         {
-            Sfx.Play(Sfx.Banish, _center, Sfx.Cast ? 0.7f : 1f, 1f, 45f);
+            // The ending is the cast sound's own end when it came from a file; our burst sound otherwise.
+            if (!FileCast) Sfx.Play(Sfx.Banish, _center, 1f, 1f, 45f);
             Sparks(_center, 180, 8f, -0.15f, 0.14f, 1.4f);
+            Streaks(_center, 90, 16f * _size, Holy, Core);
+            Streaks(_cross.position, 40, 10f, Holy, Core);
             foreach (Chain c in _chains) Shatter(c);
             // An upward rush of light.
             ParticleSystem up = Particles(null, "LK Ascend", 140, false, _ground);
@@ -432,21 +549,45 @@ public class CrucifixFx : MonoBehaviour
         }
         else
         {
-            // The chains lock tight; the cross lets go.
-            Sfx.Play(Sfx.Bind, _center, 0.9f, 1f, 35f);
-            Sfx.FadeOut(_castSound, 1.2f);
-            Sparks(_center, 60, 4.5f, 0.2f, 0.1f, 1f);
+            // The cross shatters (DOORS' fail sound has its own shatter right now); the chains snap tight.
+            if (!FileCast)
+            {
+                Sfx.Play(Sfx.Bind, _center, 0.9f, 1f, 35f);
+                Sfx.Play(Sfx.ChainBreak, _cross.position, 0.8f, 0.8f, 30f);
+            }
+            BreakCross();
+            Sparks(_center, 60, 4.5f, 0.2f, 0.1f, 1f, HolyRed, CoreRed);
             foreach (Chain c in _chains)
                 if (c.FromCross) Shatter(c);
-            Shake(4f, 3f, 14f, _center, 0.4f);
+            Shake(5f, 3f, 16f, _center, 0.4f);
         }
 
         // A flat shockwave ring and a flash.
         _shockMat = Mat(Color.clear, Art.RingTex);
         _shock = MeshKit.Part(transform, "Shockwave", MeshKit.Quad, _shockMat, new Vector3(0f, 0.12f, 0f), Vector3.one * _radius, new Vector3(90f, 0f, 0f), false).transform;
         _flashMat = Mat(Color.clear, Art.GlowTex);
-        _flash = MeshKit.Part(null, "Flash", MeshKit.Quad, _flashMat, _center, Vector3.one * (_radius * 5f), default, false).transform;
+        _flash = MeshKit.Part(null, "Flash", MeshKit.Quad, _flashMat, Stun ? _cross.position : _center, Vector3.one * (_radius * 5f), default, false).transform;
         _flash.SetParent(transform, true);
+    }
+
+    /// The cross's pieces fly apart, spinning, in a burst of red shards.
+    private void BreakCross()
+    {
+        if (_crossBroken) return;
+        _crossBroken = true;
+        _crossBrokenT = 0f;
+        float h = _cross.localScale.y;
+        foreach (Piece p in _pieces)
+        {
+            Vector3 outWorld = _cross.TransformDirection(p.Out).normalized;
+            p.Vel = outWorld * Random.Range(2f, 4.5f) + Random.insideUnitSphere * 1.2f + Vector3.up * 0.8f;
+            p.Spin = Random.insideUnitSphere * 720f;
+            p.T.SetParent(transform, true); // fly free of the cross's spin
+        }
+        foreach (Crack c in _cracks)
+            foreach (Transform s in c.Segs) s.gameObject.SetActive(false);
+        Streaks(_cross.position, 70, 9f * Mathf.Max(0.6f, h), HolyRed, CrackGlow, 0.1f);
+        Sparks(_cross.position, 80, 5f, 0.9f, 0.08f, 1.1f, HolyRed, CoreRed);
     }
 
     /// The links fly apart, spinning, and shrink away.
@@ -476,57 +617,57 @@ public class CrucifixFx : MonoBehaviour
         if (_finale) _finaleT += dt;
         if (_enemy && _enemy.Enemy) _center = CrucifixItem.Center(_enemy);
         Camera cam = Camera.main;
-        bool banish = _outcome == CrucifixOutcome.Banish;
         float progress = Mathf.Clamp01(_t / _bind);
         float flicker = 0.85f + 0.3f * Mathf.PerlinNoise(_t * 9f, 0.5f);
+        _red = Stun ? Ease((_t - RedAt) / RedDur) : 0f;
 
-        // A rumble as the banish builds to its end.
-        if (banish && !_rumbled && _t > _bind - 1.6f)
+        // A rumble as it builds to its end.
+        if (!_rumbled && _t > _bind - 1.6f)
         {
             _rumbled = true;
-            Shake(3f, 1.6f, 14f, _center, 0.3f);
+            Shake(Stun ? 4f : 3f, 1.6f, 14f, _center, 0.3f);
         }
 
         // Fades after the finale.
-        float columnOut = 1f, circleOut = 1f, crossOut = 1f;
+        float columnOut = 1f, circleOut = 1f;
         if (_finale)
         {
-            if (banish)
+            if (!Stun)
             {
                 columnOut = 1f - Mathf.Clamp01((_finaleT - 0.4f) / 1.2f);
                 circleOut = 1f - Mathf.Clamp01((_finaleT - 0.6f) / 1.4f);
-                crossOut = 1f - Mathf.Clamp01((_finaleT - 0.1f) / 0.5f);
             }
             else
             {
                 columnOut = 1f - Mathf.Clamp01(_finaleT / 1f);
-                crossOut = 1f - Mathf.Clamp01(_finaleT / 0.8f);
                 circleOut = Mathf.Lerp(1f, 0.4f, Mathf.Clamp01(_finaleT / 1f)) * (1f - Mathf.Clamp01((_finaleT - (_stunSeconds - 0.3f)) / 0.7f));
                 if (!_broken && _finaleT > _stunSeconds - 0.3f)
                 {
                     // The stun is over: the chains snap.
                     _broken = true;
                     Sfx.Play(Sfx.ChainBreak, _center, 0.9f, 1f, 35f);
-                    Sparks(_center, 70, 5f, 0.6f, 0.09f, 1f);
+                    Sparks(_center, 70, 5f, 0.6f, 0.09f, 1f, HolyRed, CoreRed);
                     foreach (Chain c in _chains) Shatter(c);
                 }
             }
         }
 
-        UpdateCross(cam, flicker, crossOut);
+        UpdateCross(cam, flicker, dt);
         UpdateCircle(circleOut, flicker);
 
         // The column of light.
         float columnIn = Ease((_t - ColumnAt) / ColumnDur);
-        float flare = _finale && banish ? 1f + 1.4f * Mathf.Exp(-_finaleT * 3f) : 1f;
+        float flare = _finale && !Stun ? 1f + 1.4f * Mathf.Exp(-_finaleT * 3f) : 1f;
         float build = 0.75f + 0.45f * progress;
         FaceCameraUpright(_pillarInner, _ground, _radius * 1.15f * columnIn * flare, 6f, cam);
         FaceCameraUpright(_pillarOuter, _ground, _radius * 3.3f * columnIn * flare, 7.5f, cam);
         float shimmer = 0.85f + 0.15f * Mathf.PerlinNoise(_t * 3f, 0.7f);
-        Art.SetTint(_pillarInnerMat, Holy * (0.5f * columnIn * columnOut * flare * shimmer * build));
-        Art.SetTint(_pillarOuterMat, Holy * (0.22f * columnIn * columnOut * shimmer * build));
+        Art.SetTint(_pillarInnerMat, H * (0.5f * RedDim * columnIn * columnOut * flare * shimmer * build));
+        Art.SetTint(_pillarOuterMat, H * (0.22f * RedDim * columnIn * columnOut * shimmer * build));
 
         // Motes and ash.
+        var mm = _motes.main;
+        mm.startColor = new ParticleSystem.MinMaxGradient(H, C);
         var mem = _motes.emission;
         mem.rateOverTime = 80f * columnIn * columnOut;
         var aem = _ash.emission;
@@ -536,50 +677,62 @@ public class CrucifixFx : MonoBehaviour
         // Chains.
         foreach (Chain c in _chains) UpdateChain(c, dt, progress, flicker);
         float glowPulse = 0.85f + 0.15f * Mathf.Sin(_t * 11f);
-        float wrapBright = _finale && !banish ? (_broken ? 0f : 0.8f + 0.25f * Mathf.Sin(_t * 6f)) : (0.9f + 0.6f * progress) * glowPulse;
-        Art.SetEmission(_wrapLinkMat, Holy * (1.15f * wrapBright * flicker * ShatterFade(false)));
-        Art.SetEmission(_crossLinkMat, Holy * (1.15f * (0.9f + 0.6f * progress) * glowPulse * flicker * ShatterFade(true)));
-        Art.SetTint(_chainGlowMat, Holy * (0.55f * wrapBright));
-        Art.SetTint(_crossGlowMat, Holy * (0.55f * glowPulse));
+        float wrapBright = _finale && Stun ? (_broken ? 0f : 0.8f + 0.25f * Mathf.Sin(_t * 6f)) : (0.9f + 0.6f * progress) * glowPulse;
+        SetLit(_wrapLinkMat, H * 0.3f, H * (1.25f * wrapBright * flicker * ShatterFade(false) * RedDim));
+        SetLit(_crossLinkMat, H * 0.3f, H * (1.25f * (0.9f + 0.6f * progress) * glowPulse * flicker * ShatterFade(true) * RedDim));
+        Art.SetTint(_chainGlowMat, H * (0.55f * wrapBright * RedDim));
+        Art.SetTint(_crossGlowMat, H * (0.55f * glowPulse * RedDim));
 
         // Light.
+        _light.color = H;
         float level = Mathf.Lerp(1.5f, 7f, progress) * Ease((_t - 0.3f) / 0.8f) * flicker;
         if (_finale)
         {
-            level = banish ? 18f * Mathf.Exp(-_finaleT * 3.5f) : Mathf.Lerp(6f, (_broken ? 0f : 1.6f) * flicker, Mathf.Clamp01(_finaleT * 2f));
-            _light.range = (6f + _radius * 2f) * (banish ? 1.8f : 1f);
+            level = !Stun ? 18f * Mathf.Exp(-_finaleT * 3.5f) : Mathf.Lerp(6f, (_broken ? 0f : 1.6f) * flicker, Mathf.Clamp01(_finaleT * 2f));
+            _light.range = (6f + _radius * 2f) * (!Stun ? 1.8f : 1f);
         }
         _light.intensity = level;
         _light.transform.position = _center + Vector3.up * 0.3f;
 
-        // The monster turns to light.
-        if (_overlay != null && !(_finale && _finaleT > 1.3f && banish))
+        // The monster turns to light (red for a level 3 one, as the crucifix fails).
+        if (_overlay != null && !(_finale && _finaleT > 1.3f && !Stun))
         {
             float amount;
-            if (!_finale) amount = (banish ? 0.85f : 0.6f) * Ease(progress);
-            else if (banish) amount = 1f;
+            if (!_finale) amount = (Stun ? 0.6f : 0.85f) * Ease(progress);
+            else if (!Stun) amount = 1f;
             else amount = _broken ? 0f : (0.2f + 0.15f * Mathf.Sin(_finaleT * 5f)) + 0.4f * Mathf.Exp(-_finaleT * 3f);
+            Color oc = C;
             foreach (Material m in _overlay)
-                if (m) m.SetFloat(OverlayAmount, amount);
+                if (m)
+                {
+                    m.SetColor(OverlayColor, oc);
+                    m.SetFloat(OverlayAmount, amount);
+                }
         }
 
         // Finale shockwave and flash.
         if (_shock)
         {
             float s = Ease(_finaleT / 0.7f);
-            _shock.localScale = Vector3.one * Mathf.Lerp(_radius * 1.5f, _radius * (banish ? 10f : 6f), s);
-            Art.SetTint(_shockMat, Holy * (1.2f * (1f - s)));
+            _shock.localScale = Vector3.one * Mathf.Lerp(_radius * 1.5f, _radius * (!Stun ? 10f : 6f), s);
+            Art.SetTint(_shockMat, H * (1.2f * (1f - s)));
         }
         if (_flash)
         {
-            _flash.position = _center;
             if (cam) _flash.rotation = cam.transform.rotation;
-            float f = Mathf.Exp(-_finaleT * (banish ? 4f : 6f));
-            Art.SetTint(_flashMat, Core * ((banish ? 1.4f : 0.8f) * f));
+            float f = Mathf.Exp(-_finaleT * (!Stun ? 4f : 5f));
+            Art.SetTint(_flashMat, C * ((!Stun ? 1.4f : 1f) * f));
         }
 
         // Safety: never outlive the effect.
         if ((_finale && _finaleT > _lifeAfterFinale) || (!_finale && _t > _bind + 6f)) Destroy(gameObject);
+    }
+
+    private static void SetLit(Material m, Color baseColor, Color emission)
+    {
+        if (!m) return;
+        if (m.HasProperty(ColorId)) m.SetColor(ColorId, baseColor);
+        Art.SetEmission(m, emission);
     }
 
     private float ShatterFade(bool cross)
@@ -589,30 +742,136 @@ public class CrucifixFx : MonoBehaviour
         return 1f;
     }
 
-    private void UpdateCross(Camera cam, float flicker, float fade)
+    private void UpdateCross(Camera cam, float flicker, float dt)
     {
         // Rises out of the hand to where it hangs, then bobs gently.
         float rise = Mathf.Clamp01(_t / RiseTime);
         float e = 1f - (1f - rise) * (1f - rise) * (1f - rise);
         Vector3 from = _item ? _item.position : _itemStart;
         Vector3 pos = Vector3.Lerp(from, _hover, e) + Vector3.up * (0.05f * Mathf.Sin(_t * 2.2f) * rise);
-        float burst = _finale && _outcome == CrucifixOutcome.Banish ? 1f + 0.8f * Ease(_finaleT / 0.35f) : 1f;
-        float h = (0.55f + 0.2f * _size) * Mathf.Lerp(0.25f, 1f, e) * burst * (1f + 0.04f * Mathf.Sin(_t * 7f));
-        _cross.position = pos;
-        _crossHalo.position = pos;
-        _cross.localScale = new Vector3(h, h, 1f);
-        _crossHalo.localScale = Vector3.one * (h * 1.7f);
+        float h = (0.55f + 0.2f * _size) * Mathf.Lerp(0.25f, 1f, e) * (1f + 0.03f * Mathf.Sin(_t * 7f));
+
+        // How it turns: faces the holder; a banishing cross spins up before it bursts; a failing one (level 3)
+        // spins fast and slows down as it cracks.
+        float faceYaw = _crossYaw;
         if (cam)
         {
-            Vector3 away = pos - cam.transform.position;
-            Vector3 flat = new Vector3(away.x, 0f, away.z);
-            if (flat.sqrMagnitude > 0.0001f) _cross.rotation = Quaternion.LookRotation(flat.normalized, Vector3.up);
-            _crossHalo.rotation = cam.transform.rotation;
+            Vector3 toCam = cam.transform.position - pos;
+            toCam.y = 0f;
+            if (toCam.sqrMagnitude > 0.0001f) faceYaw = Quaternion.LookRotation(-toCam.normalized).eulerAngles.y;
         }
-        float bright = (0.6f + 0.4f * e) * fade * flicker * (1f + 0.3f * Mathf.Clamp01(_t / _bind));
-        Art.SetTint(_crossMat, Core * (0.95f * bright * burst));
-        Art.SetTint(_crossHaloMat, Holy * (0.32f * bright * burst));
-        _crossLight.intensity = 2f * bright;
+        if (!Stun)
+        {
+            float spinUp = Ease((_t - (_bind - 1.7f)) / 1.7f);
+            _spin = 1000f * spinUp * spinUp;
+            if (_spin < 1f) _crossYaw = Mathf.LerpAngle(_crossYaw, faceYaw + 8f * Mathf.Sin(_t * 1.3f), 1f - Mathf.Exp(-dt * 6f));
+            else _crossYaw += _spin * dt;
+        }
+        else if (_t < SpinAt) _crossYaw = Mathf.LerpAngle(_crossYaw, faceYaw + 8f * Mathf.Sin(_t * 1.3f), 1f - Mathf.Exp(-dt * 6f));
+        else
+        {
+            float slow = 1f - Ease((_t - SpinAt) / (_bind - 0.6f - SpinAt));
+            float stutter = _t > _bind - 2.5f ? 0.55f + 0.45f * Mathf.PerlinNoise(_t * 6f, 3.3f) : 1f;
+            _spin = (40f + 560f * slow * slow) * stutter;
+            _crossYaw += _spin * dt;
+        }
+        float tilt = Stun && _t > SpinAt ? 6f * Mathf.Sin(_t * 3.1f) * (1f - _red * 0.5f) : 3f * Mathf.Sin(_t * 1.7f);
+
+        if (!_crossBroken)
+        {
+            _cross.position = pos;
+            _cross.rotation = Quaternion.Euler(tilt, _crossYaw, 0f);
+            float burst = _finale && !Stun ? 1f + 0.7f * Ease(_finaleT / 0.3f) : 1f;
+            _cross.localScale = Vector3.one * (h * burst);
+
+            // Level 3: cracks spread, the pieces split apart and tremble.
+            float gap = Stun ? 0.03f * Ease((_t - (_bind - 1.3f)) / 1.3f) : 0f;
+            float tremble = Stun ? Ease((_t - 5.2f) / 2.6f) : 0f;
+            foreach (Piece p in _pieces)
+            {
+                if (tremble > 0f && Random.value < 0.3f) p.Jitter = Quaternion.Euler(Random.insideUnitSphere * (4f * tremble));
+                p.T.localPosition = p.Home + p.Out * gap + Random.insideUnitSphere * (0.006f * tremble);
+                p.T.localRotation = p.Jitter;
+            }
+            foreach (Crack c in _cracks) UpdateCrack(c, h);
+        }
+        else
+        {
+            // The pieces fly and shrink away.
+            _crossBrokenT += dt;
+            float s = 1f - Mathf.Clamp01(_crossBrokenT / 0.9f);
+            foreach (Piece p in _pieces)
+            {
+                p.Vel += Vector3.down * (6f * dt);
+                p.T.position += p.Vel * dt;
+                p.T.rotation = Quaternion.Euler(p.Spin * dt) * p.T.rotation;
+                p.T.localScale = PieceSize(p) * (h * s);
+            }
+        }
+
+        // Glow, halo and god rays.
+        float fade = 1f;
+        if (_finale) fade = !Stun ? 1f - Mathf.Clamp01((_finaleT - 0.15f) / 0.45f) : 1f - Mathf.Clamp01(_finaleT / 0.9f);
+        float cracking = Stun ? Ease((_t - 4.6f) / 2.4f) : 0f;
+        float bright = (0.6f + 0.4f * e) * flicker * (1f + 0.3f * Mathf.Clamp01(_t / _bind)) * RedDim;
+        float body = bright * (1f - 0.65f * cracking * (0.8f + 0.2f * Mathf.Sin(_t * 31f)));
+        float flareUp = _finale ? 1f + 1.5f * Mathf.Exp(-_finaleT * 4f) : 1f;
+        // As it cracks the cross darkens (base colour too, or the effect's light keeps it bright), so the cracks glow out.
+        SetLit(_crossMat, H * (0.35f * (1f - 0.75f * cracking)), H * (1.5f * body * fade));
+        _crossLight.color = H;
+        _crossLight.intensity = 2f * bright * fade;
+        _crossHalo.position = pos;
+        _rays.position = pos;
+        _crossHalo.localScale = Vector3.one * (h * 1.7f * flareUp);
+        _rays.localScale = Vector3.one * (h * 3.2f * flareUp * (1f + 0.05f * Mathf.Sin(_t * 2.3f)));
+        if (cam)
+        {
+            _crossHalo.rotation = cam.transform.rotation;
+            _rays.rotation = cam.transform.rotation * Quaternion.Euler(0f, 0f, _t * 14f);
+        }
+        float raysIn = Ease((_t - 0.4f) / 1f);
+        Art.SetTint(_crossHaloMat, H * (0.32f * bright * fade * flareUp));
+        Art.SetTint(_raysMat, H * (0.38f * raysIn * bright * fade * flareUp));
+    }
+
+    private static Vector3 PieceSize(Piece p) => p.T.name switch
+    {
+        "Foot" => new Vector3(0.14f, 0.32f, 0.08f),
+        "Shaft" => new Vector3(0.14f, 0.28f, 0.08f),
+        "Heart" => new Vector3(0.14f, 0.17f, 0.08f),
+        "Head" => new Vector3(0.14f, 0.23f, 0.08f),
+        _ => new Vector3(0.23f, 0.14f, 0.08f)
+    };
+
+    /// A crack grows along its path from its start time, glowing white-hot.
+    private void UpdateCrack(Crack c, float h)
+    {
+        float grow = Mathf.Clamp01((_t - c.At) / 0.45f);
+        if (grow <= 0f) return;
+        float length = 0f;
+        for (int i = 1; i < c.Points.Length; i++) length += Vector3.Distance(c.Points[i - 1], c.Points[i]);
+        float want = length * grow, so = 0f;
+        for (int i = 0; i < c.Segs.Length; i++)
+        {
+            Vector3 a = c.Points[i], b = c.Points[i + 1];
+            float seg = Vector3.Distance(a, b);
+            float shown = Mathf.Clamp(want - so, 0f, seg);
+            so += seg;
+            Transform s = c.Segs[i];
+            if (shown <= 0.0001f)
+            {
+                if (s.gameObject.activeSelf) s.gameObject.SetActive(false);
+                continue;
+            }
+            Vector3 dir = (b - a) / Mathf.Max(0.0001f, seg);
+            if (!s.gameObject.activeSelf) s.gameObject.SetActive(true);
+            s.localPosition = a + dir * (shown * 0.5f);
+            s.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+            // Long and thin, a little deeper than the cross so it shows on both faces.
+            s.localScale = new Vector3(shown + 0.012f, 0.02f, 0.09f);
+        }
+        float glow = 0.8f + 0.4f * Mathf.Sin(_t * 23f + c.At * 5f);
+        Art.SetEmission(_crackMat, CrackGlow * (3.5f * glow));
     }
 
     private void UpdateCircle(float fade, float flicker)
@@ -624,9 +883,9 @@ public class CrucifixFx : MonoBehaviour
         _circleRing.localRotation = Quaternion.Euler(90f, -_t * 35f, 0f);
         _circle.localScale = Vector3.one * (_radius * 3.1f * grow);
         _circleRing.localScale = Vector3.one * (_radius * 3.5f * grow * (1f + 0.03f * Mathf.Sin(_t * 3f)));
-        Art.SetTint(_circleMat, Holy * (1f * circleIn * fade * pulse));
-        Art.SetTint(_circleRingMat, Holy * (0.9f * circleIn * fade * flicker));
-        Art.SetTint(_circlePoolMat, Holy * (0.3f * circleIn * fade));
+        Art.SetTint(_circleMat, H * (RedDim * circleIn * fade * pulse));
+        Art.SetTint(_circleRingMat, H * (0.9f * RedDim * circleIn * fade * flicker));
+        Art.SetTint(_circlePoolMat, H * (0.3f * circleIn * fade));
     }
 
     // ---------- chains ----------
@@ -656,10 +915,13 @@ public class CrucifixFx : MonoBehaviour
             if (c.Glow) c.Glow.enabled = false;
             return;
         }
-        BuildCurve(c, progress);
+        BuildCurve(c);
 
         float total = c.Along[CurvePoints - 1];
         float visible = total * appear;
+        // Pulses of light run along the chain (from the cross to the monster, or up the spiral).
+        float pulseAt = Mathf.Repeat(_t * 0.9f + c.Index * 0.37f, 1.3f) * total;
+        float pulseWidth = _spacing * 3f;
         int seg = 0;
         for (int k = 0; k < c.Links.Length; k++)
         {
@@ -682,37 +944,38 @@ public class CrucifixFx : MonoBehaviour
             if (!l.gameObject.activeSelf) l.gameObject.SetActive(true);
             l.position = pos;
             l.rotation = rot;
-            // The newest links at the tip pop in.
             float pop = Mathf.Clamp01((visible - s) / (_spacing * 2f));
-            l.localScale = new Vector3(_linkW, _linkW, _linkL) * Mathf.Lerp(0.4f, 1f, pop);
+            float d = (s - pulseAt) / pulseWidth;
+            float bulge = _finale ? 1f : 1f + 0.3f * Mathf.Exp(-d * d);
+            l.localScale = new Vector3(_linkW, _linkW, _linkL) * (Mathf.Lerp(0.4f, 1f, pop) * bulge);
         }
 
         // The soft glow along the chain, up to its tip.
         c.Glow.enabled = true;
         for (int j = 0; j < CurvePoints; j++)
         {
-            float a = c.Along[j];
-            if (a <= visible) c.Glow.SetPosition(j, c.Curve[j]);
+            if (c.Along[j] <= visible) c.Glow.SetPosition(j, c.Curve[j]);
             else
             {
                 int i = Mathf.Max(0, j - 1);
                 while (i > 0 && c.Along[i] > visible) i--;
-                float sl = c.Along[Mathf.Min(i + 1, CurvePoints - 1)] - c.Along[i];
+                int n = Mathf.Min(i + 1, CurvePoints - 1);
+                float sl = c.Along[n] - c.Along[i];
                 float t = sl > 0.0001f ? Mathf.Clamp01((visible - c.Along[i]) / sl) : 0f;
-                c.Glow.SetPosition(j, Vector3.Lerp(c.Curve[i], c.Curve[Mathf.Min(i + 1, CurvePoints - 1)], t));
+                c.Glow.SetPosition(j, Vector3.Lerp(c.Curve[i], c.Curve[n], t));
             }
         }
         c.Glow.widthMultiplier = 0.16f * _size * (0.8f + 0.3f * flicker);
     }
 
-    private void BuildCurve(Chain c, float progress)
+    private void BuildCurve(Chain c)
     {
         if (c.FromCross)
         {
-            // From one arm of the cross to the monster, sagging a little and swaying.
-            Vector3 right = _cross.right * (c.Index == 0 ? -1f : 1f);
-            Vector3 from = _cross.position + right * (_cross.localScale.x * 0.25f) + Vector3.up * (_cross.localScale.y * 0.15f);
-            Vector3 to = _center + right * (_radius * 0.25f);
+            // From the tip of one arm of the cross (it turns with the cross) to the monster, sagging a little.
+            Vector3 from = _crossBroken ? _hover : _cross.TransformPoint(new Vector3(c.Index == 0 ? -0.29f : 0.29f, 0.185f, 0f));
+            Vector3 side = Vector3.Cross(Vector3.up, (_center - _hover).normalized) * (c.Index == 0 ? -1f : 1f);
+            Vector3 to = _center + side * (_radius * 0.25f);
             float dist = Vector3.Distance(from, to);
             for (int j = 0; j < CurvePoints; j++)
             {
@@ -720,7 +983,7 @@ public class CrucifixFx : MonoBehaviour
                 float arch = Mathf.Sin(f * Mathf.PI);
                 c.Curve[j] = Vector3.Lerp(from, to, f)
                              + Vector3.down * (arch * dist * 0.08f)
-                             + right * (arch * 0.2f * _size)
+                             + side * (arch * 0.2f * _size)
                              + Vector3.up * (Mathf.Sin(f * 9f - _t * 4f + c.Index) * 0.04f * arch * _size);
             }
         }
@@ -729,7 +992,7 @@ public class CrucifixFx : MonoBehaviour
             // Rising out of the rune circle's edge, spiralling up around the monster, tightening as the bind goes on.
             float wrap;
             if (!_finale) wrap = Mathf.Lerp(_radius * 1.2f, _radius * 0.95f, Ease((_t - 2.5f) / Mathf.Max(0.5f, _bind - 2.5f)));
-            else if (_outcome == CrucifixOutcome.Stun) wrap = Mathf.Lerp(_radius * 0.95f, _radius * 0.78f, Ease(_finaleT / 0.25f));
+            else if (Stun) wrap = Mathf.Lerp(_radius * 0.95f, _radius * 0.78f, Ease(_finaleT / 0.25f));
             else wrap = _radius * 0.95f;
             float a0 = c.Index * Mathf.PI * 2f / 3f + _t * (_finale ? 0.12f : 0.25f);
             Vector3 axis = new Vector3(_center.x, _ground.y, _center.z);
@@ -762,15 +1025,18 @@ public class CrucifixFx : MonoBehaviour
 
     // ---------- the crucifix itself ----------
 
-    /// The spent crucifix crumbles into golden dust.
-    internal static void CrumbleAt(CrucifixItem item)
+    /// The spent crucifix crumbles into golden dust (silently when the cast sound came from a file: its ending is
+    /// the ending, Adam 2026-11-21).
+    internal static void CrumbleAt(CrucifixItem item, bool quiet)
     {
         if (!item) return;
         Vector3 pos = item.transform.position;
-        Sfx.Play(Sfx.Crumble, pos, 0.8f);
+        if (!quiet) Sfx.Play(Sfx.Crumble, pos, 0.8f);
         Sparks(pos, 70, 1.2f, 1.1f, 0.05f, 1.4f, CrucifixFactory.Gold, Core);
         item.Crumble();
     }
+
+    internal bool QuietEnd => FileCast;
 
     /// Nothing to aim at: a small red cross flickers up in front of the crucifix and shatters (DOORS' failed crucifix).
     internal static void Fail(Vector3 itemPos, Vector3 forward)
