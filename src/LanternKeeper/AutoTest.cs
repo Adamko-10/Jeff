@@ -65,7 +65,7 @@ public class AutoTest : MonoBehaviour
         _dir = Path.Combine(Path.GetDirectoryName(typeof(Plugin).Assembly.Location), "autotest");
         Directory.CreateDirectory(_dir);
         foreach (string f in Directory.GetFiles(_dir)) File.Delete(f);
-        Log("Lantern Keeper self-test started.");
+        Log("Billy self-test started.");
 
         yield return WaitFor(() => RunManager.instance && SemiFunc.IsMainMenu() && GameDirector.instance && GameDirector.instance.currentState == GameDirector.gameState.Main, 180f);
         yield return new WaitForSecondsRealtime(4f);
@@ -106,7 +106,7 @@ public class AutoTest : MonoBehaviour
 
     private IEnumerator ShopPhase()
     {
-        LanternKeeperNpc keeper = LanternKeeperNpc.Current;
+        BillyNpc keeper = BillyNpc.Current;
         Check(keeper, "keeper spawned in the shop" + (keeper ? $" at {keeper.transform.position}" : $" ({ShopSpawner.LastResult})"));
         if (!keeper) yield break;
 
@@ -122,19 +122,34 @@ public class AutoTest : MonoBehaviour
 
         // Look at him from the customer spot, then from further back.
         Transform k = keeper.transform;
-        KeeperCommands.MovePlayer(k.position + k.forward * 1.9f, Quaternion.LookRotation(-k.forward));
+        BillyCommands.MovePlayer(k.position + k.forward * 1.9f, Quaternion.LookRotation(-k.forward));
         yield return new WaitForSecondsRealtime(0.6f);
         Aim(onCounter ? onCounter.transform.position : keeper.CounterDisplaySpot);
         yield return new WaitForSecondsRealtime(1.5f);
         Shot("01_shop_counter");
-        KeeperCommands.MovePlayer(k.position + k.forward * 3.8f, Quaternion.LookRotation(-k.forward));
+        BillyCommands.MovePlayer(k.position + k.forward * 3.8f, Quaternion.LookRotation(-k.forward));
         yield return new WaitForSecondsRealtime(0.6f);
         Aim(k.position + Vector3.up * 1.4f);
         yield return new WaitForSecondsRealtime(2.5f);
-        Shot("02_shop_keeper_greets");
-        KeeperCommands.Status();
+        Shot("02_shop_billy_front");
+        Check(keeper.HasModel || BillyModel.FindFile() == null, "Billy has his billy.glb model" + (BillyModel.FindFile() == null ? " (no billy.glb installed: built-in look)" : ""));
+        // From the side (whichever side has room), to see him standing on his tentacles.
+        int walls = LayerMask.GetMask("Default");
+        foreach (float side in new[] { 1f, -1f })
+        {
+            Vector3 dir = (k.right * side * 2.4f + k.forward * 1.3f).normalized;
+            if (Physics.Raycast(k.position + Vector3.up * 1.2f, dir, 3.2f, walls, QueryTriggerInteraction.Ignore)) continue;
+            Vector3 at = k.position + dir * 2.8f;
+            BillyCommands.MovePlayer(at, Quaternion.LookRotation(Flat(k.position - at)));
+            yield return new WaitForSecondsRealtime(0.6f);
+            Aim(k.position + Vector3.up * 1.0f);
+            yield return new WaitForSecondsRealtime(1.5f);
+            Shot("02b_shop_billy_side");
+            break;
+        }
+        BillyCommands.Status();
         yield return new WaitForSecondsRealtime(0.8f);
-        yield return ShotAndWait("03_keeper_command");
+        yield return ShotAndWait("03_billy_command");
 
         // The checkout: the same purchase call the game makes for any bought item.
         StatsManager.instance.ItemPurchase(CrucifixFactory.Item.name);
@@ -161,7 +176,7 @@ public class AutoTest : MonoBehaviour
 
         CrucifixItem cross = fromTruck ? fromTruck : SpawnCrucifixNear(standAt);
         yield return new WaitForSecondsRealtime(1f);
-        KeeperCommands.MovePlayer(standAt, Quaternion.LookRotation(Flat(enemyAt - standAt)));
+        BillyCommands.MovePlayer(standAt, Quaternion.LookRotation(Flat(enemyAt - standAt)));
         yield return Hold(cross);
         Aim(standAt + Vector3.up * 5f + Flat(enemyAt - standAt) * 2f);
         yield return new WaitForSecondsRealtime(0.5f);
@@ -175,7 +190,7 @@ public class AutoTest : MonoBehaviour
         // Level 3: stun.
         CrucifixItem second = SpawnCrucifixNear(standAt);
         yield return new WaitForSecondsRealtime(1f);
-        KeeperCommands.MovePlayer(standAt, Quaternion.LookRotation(Flat(enemyAt - standAt)));
+        BillyCommands.MovePlayer(standAt, Quaternion.LookRotation(Flat(enemyAt - standAt)));
         yield return MonsterTest(second, EnemyParent.Difficulty.Difficulty3, standAt, enemyAt);
     }
 
@@ -194,7 +209,7 @@ public class AutoTest : MonoBehaviour
         // The game puts a new monster at one of its own spawn points, so go to where it really is.
         if (enemy) enemy.Enemy.Freeze(3f);
         standAt = SpotFacing(CrucifixItem.Center(enemy), standAt);
-        KeeperCommands.MovePlayer(standAt, Quaternion.LookRotation(Flat(CrucifixItem.Center(enemy) - standAt)));
+        BillyCommands.MovePlayer(standAt, Quaternion.LookRotation(Flat(CrucifixItem.Center(enemy) - standAt)));
         yield return new WaitForSecondsRealtime(0.8f);
         yield return Hold(cross);
         Aim(CrucifixItem.Center(enemy));

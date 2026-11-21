@@ -5,9 +5,9 @@ using UnityEngine;
 namespace LanternKeeper;
 
 /// Chat commands for testing (work in normal chat, no debug mode needed):
-///   /keeper      says whether the keeper is in this level, how far away, and if his counter has a crucifix
-///   /keeper tp   puts you in front of his counter, facing him
-internal static class KeeperCommands
+///   /billy      says whether Billy is in this level, how far away, and if his counter has a crucifix
+///   /billy tp   puts you in front of his counter, facing him
+internal static class BillyCommands
 {
     private static readonly Color Gold = new Color(1f, 0.8f, 0.4f);
     private static readonly Color Red = new Color(1f, 0.45f, 0.35f);
@@ -15,8 +15,8 @@ internal static class KeeperCommands
     internal static void Register()
     {
         REPOLib.Modules.Commands.RegisterCommand(new DebugCommandHandler.ChatCommand(
-            "keeper",
-            "Lantern Keeper: '/keeper' says if he spawned, '/keeper tp' takes you to his counter",
+            "billy",
+            "Billy: '/billy' says if he spawned, '/billy tp' takes you to his counter",
             Execute,
             (isDebugConsole, partial, args) => args.Length > 1
                 ? new List<string>()
@@ -34,40 +34,40 @@ internal static class KeeperCommands
 
     internal static void Status()
     {
-        LanternKeeperNpc keeper = LanternKeeperNpc.Current;
-        if (keeper)
+        BillyNpc billy = BillyNpc.Current;
+        if (billy)
         {
-            float dist = PlayerAvatar.instance ? Vector3.Distance(PlayerAvatar.instance.transform.position, keeper.transform.position) : -1f;
-            bool crucifix = keeper.HasCrucifixOnCounter();
-            Say($"The Lantern Keeper is here, {dist:0} m away. Crucifix on the counter: {(crucifix ? "yes" : "no")}. Type /keeper tp to go to him.", Gold, true);
-            Plugin.Log.LogInfo($"/keeper: spawned at {keeper.transform.position}, {dist:0.0} m away, crucifix on counter: {crucifix}.");
+            float dist = PlayerAvatar.instance ? Vector3.Distance(PlayerAvatar.instance.transform.position, billy.transform.position) : -1f;
+            bool crucifix = billy.HasCrucifixOnCounter();
+            Say($"Billy is here, {dist:0} m away. Crucifix on the counter: {(crucifix ? "yes" : "no")}. Type /billy tp to go to him.", Gold, true);
+            Plugin.Log.LogInfo($"/billy: spawned at {billy.transform.position}, {dist:0.0} m away, crucifix on counter: {crucifix}, look: {(billy.HasModel ? BillyModel.FileName : "built-in (no model file)")}.");
             return;
         }
         string why = SemiFunc.RunIsShop()
             ? (string.IsNullOrEmpty(ShopSpawner.LastResult) ? "He hasn't spawned yet (the shop may still be loading)." : ShopSpawner.LastResult)
             : "He only opens shop in the shop between levels.";
-        Say("The Lantern Keeper isn't in this level. " + why, Red, false);
-        Plugin.Log.LogInfo("/keeper: not spawned. " + why);
+        Say("Billy isn't in this level. " + why, Red, false);
+        Plugin.Log.LogInfo("/billy: not spawned. " + why);
     }
 
     private static void Teleport()
     {
-        LanternKeeperNpc keeper = LanternKeeperNpc.Current;
+        BillyNpc billy = BillyNpc.Current;
         PlayerAvatar me = PlayerAvatar.instance;
-        if (!keeper || !me || !PlayerController.instance)
+        if (!billy || !me || !PlayerController.instance)
         {
             Status();
             return;
         }
         // The customer's spot in front of the counter, facing him.
-        Transform k = keeper.transform;
+        Transform k = billy.transform;
         Vector3 pos = k.position + k.forward * 1.9f + Vector3.up * 0.15f;
         if (Physics.Raycast(pos + Vector3.up * 1f, Vector3.down, out RaycastHit floor, 2.5f, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore))
             pos = floor.point + Vector3.up * 0.1f;
         Quaternion face = Quaternion.LookRotation(-k.forward);
         MovePlayer(pos, face);
-        Say("Teleported to the Lantern Keeper's counter.", Gold, true);
-        Plugin.Log.LogInfo($"/keeper tp: moved to {pos}.");
+        Say("Teleported to Billy's counter.", Gold, true);
+        Plugin.Log.LogInfo($"/billy tp: moved to {pos}.");
     }
 
     /// Moves the local player (standing or tumbling) and turns their view.

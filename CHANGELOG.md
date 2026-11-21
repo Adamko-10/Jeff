@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0
+
+- The shopkeeper is now **Billy**. Chat commands: `/billy` (is he here?) and `/billy tp` (go to his counter).
+- Billy can wear a 3D model: with `billy.glb` in the mod's folder he stands on his tentacles behind the counter,
+  follows you with his eyes, blinks, waves a tentacle when you come close and points at his counter now and then.
+  Without the file he keeps the built-in lantern look.
+- New setting: Billy / Size.
+
 ## 1.0.0
 
 - The Lantern Keeper: a tall shopkeeper with a lantern for a head now stands behind a counter in the shop.

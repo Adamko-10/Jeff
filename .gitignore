@@ -5,3 +5,5 @@ selftest/
 *.zip
 *.user
 .vs/
+models/
+*.glb

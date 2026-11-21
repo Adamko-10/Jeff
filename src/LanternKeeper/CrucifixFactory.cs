@@ -15,7 +15,7 @@ internal static class PrefabHolder
         {
             if (!_holder)
             {
-                _holder = new GameObject("Lantern Keeper Prefabs");
+                _holder = new GameObject("Billy Prefabs");
                 _holder.SetActive(false);
                 Object.DontDestroyOnLoad(_holder);
             }
@@ -28,7 +28,7 @@ internal static class PrefabHolder
 /// grab / inventory / network parts), then swaps in our own model and behaviour.
 internal static class CrucifixFactory
 {
-    internal const string ItemAssetName = "Item Crucifix Lantern Keeper";
+    internal const string ItemAssetName = "Item Crucifix Billy";
 
     internal static Item Item;
     internal static GameObject Prefab;
@@ -262,7 +262,7 @@ internal static class CrucifixPatches
     [HarmonyPriority(Priority.First)]
     private static void RunStartStatsPostfix() => CrucifixFactory.TryBuild("run start, items loaded");
 
-    /// The crucifix is only sold by the keeper, so keep it off the normal shop shelves.
+    /// The crucifix is only sold by Billy, so keep it off the normal shop shelves.
     [HarmonyPatch(typeof(ShopManager), nameof(ShopManager.GetAllItemsFromStatsManager))]
     [HarmonyPostfix]
     private static void KeepOffShelves(ShopManager __instance)

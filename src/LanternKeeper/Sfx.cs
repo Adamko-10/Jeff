@@ -14,7 +14,7 @@ internal static class Sfx
     internal static AudioClip StunHit;  // a level 3 monster is held
     internal static AudioClip Fizzle;   // nothing to aim at
     internal static AudioClip Crumble;  // the crucifix turns to dust
-    internal static AudioClip Hum;      // the keeper's "hm-hm" greeting
+    internal static AudioClip Hum;      // Billy's "hm-hm" greeting
 
     private static System.Random _rng = new System.Random(618);
 

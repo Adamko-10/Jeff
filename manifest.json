@@ -1,8 +1,8 @@
 {
-  "name": "Lantern_Keeper",
-  "version_number": "1.0.0",
+  "name": "Billy",
+  "version_number": "1.1.0",
   "website_url": "",
-  "description": "A lantern-headed shopkeeper sells a crucifix: hold it up to a monster to banish small and medium ones (orb still drops) or stun big ones, with a big light show.",
+  "description": "Billy, a shopkeeper behind his own counter in the shop, sells a crucifix: hold it up to a monster to banish small and medium ones (orb still drops) or stun big ones, with a big light show.",
   "dependencies": [
     "BepInEx-BepInExPack-5.4.2305",
     "Zehs-REPOLib-4.4.0"

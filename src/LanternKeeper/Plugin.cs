@@ -10,14 +10,15 @@ namespace LanternKeeper;
 [BepInDependency("REPOLib", BepInDependency.DependencyFlags.HardDependency)]
 public class Plugin : BaseUnityPlugin
 {
-    public const string Guid = "Adamko10.LanternKeeper";
-    public const string Name = "Lantern Keeper";
-    public const string Version = "1.0.0";
+    public const string Guid = "Adamko10.Billy";
+    public const string Name = "Billy";
+    public const string Version = "1.1.0";
 
     internal static ManualLogSource Log;
 
     internal static ConfigEntry<int> PriceK;
     internal static ConfigEntry<int> MaxOwned;
+    internal static ConfigEntry<float> BillySize;
     internal static ConfigEntry<float> StunSeconds;
     internal static ConfigEntry<float> CastRange;
 
@@ -28,7 +29,9 @@ public class Plugin : BaseUnityPlugin
         PriceK = Config.Bind("Shop", "CrucifixPrice", 10,
             new ConfigDescription("Price of the crucifix in the shop, in thousands ($K).", new AcceptableValueRange<int>(1, 100)));
         MaxOwned = Config.Bind("Shop", "MaxOwned", 2,
-            new ConfigDescription("The keeper only puts a crucifix on his counter while the team owns fewer than this many.", new AcceptableValueRange<int>(1, 10)));
+            new ConfigDescription("Billy only puts a crucifix on his counter while the team owns fewer than this many.", new AcceptableValueRange<int>(1, 10)));
+        BillySize = Config.Bind("Billy", "Size", 1f,
+            new ConfigDescription("How big Billy is (1 = his head is 0.8 m wide). Only for his billy.glb model.", new AcceptableValueRange<float>(0.6f, 1.6f)));
         StunSeconds = Config.Bind("Crucifix", "StunSeconds", 12f,
             new ConfigDescription("How long level 3 monsters stay stunned.", new AcceptableValueRange<float>(2f, 60f)));
         CastRange = Config.Bind("Crucifix", "Range", 14f,
@@ -37,11 +40,11 @@ public class Plugin : BaseUnityPlugin
         new Harmony(Guid).PatchAll(typeof(Plugin).Assembly);
 
         Sfx.Build();
-        KeeperFactory.Build();
+        BillyFactory.Build();
         CrucifixFactory.TryBuild("plugin start");
-        KeeperCommands.Register();
+        BillyCommands.Register();
 
-        var runner = new GameObject("Lantern Keeper Runner");
+        var runner = new GameObject("Billy Runner");
         DontDestroyOnLoad(runner);
         runner.AddComponent<ShopSpawner>();
 #if LK_AUTOTEST
