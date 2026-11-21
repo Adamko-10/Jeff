@@ -84,6 +84,15 @@ then ask Adam what's next. Work only on this PC (REPO and Gale live here).
   the front-left one waves on greet, the front-right one reaches over the counter on offer. The radio prop is put on
   the counter (back right); the coin and price tag props are hidden. Bones found by the file's names
   (`Head_`, `EyeLeft_`, `EyeRight_`, `TentacleBase{i}_`, `T{i}_P{k}_`, `RadioBase_`); not Billy's rig = fallback.
+- `Booth.cs` (Adam, 2026-11-21, with a screenshot of DOORS' Jeff shop: "make a little shop thing like he has in the
+  original game like model it and make it dark so u only see his eyes"): with Billy's model he stands in a wooden
+  kiosk (our own build from boxes): back and side walls (with colliders), roof and trim, corner posts, a front with a
+  window (x ±0.59, y 0.95-1.94) above his counter, frame and sill, a sign "BILLY'S" (TextMeshPro, one of the game's
+  fonts), two small lamps either side of the sign lighting the counter, and props on the counter (two books, a note, a
+  jar; the candle, radio and crucifix as before). A black veil (`Art.Veil`, 93%) across the window hides him; his
+  eyes glow through it (`BillyBody.GlowEyes`: additive glows drawn after the veil, following his eyes and blinks).
+  His tentacles still reach out over the counter. `ShopSpawner.FindSpot` first looks for a spot with room for the
+  booth (1.8 m wide, 2.5 m tall), then without. The built-in lantern look keeps the plain counter.
 - `GlbLoader.cs`: small runtime glTF 2.0 .glb loader (meshes, skins, base colour/normal/emission textures, alpha
   modes). Mirrors X (and flips V) for Unity; decodes only textures in use and compresses them; clears the viewer
   transform Sketchfab exports leave above the skeleton (else he's tilted and off to one side).
@@ -171,6 +180,11 @@ then ask Adam what's next. Work only on this PC (REPO and Gale live here).
   shatter at 8 s. Twice REPO froze at start with its console title "Select BepInEx..." (QuickEdit selection in the
   BepInEx console pauses the game; a click on the console as it opens): killed and relaunched, fine. Not checked by
   ear: the sound timing in game (shatter at 8.05 s in the fail sound vs the effect at 8 s).
+- **The booth (2026-11-21, same branch)**: run 12 = 19/23 (the booth was fine; the self-test's side-view room check hit
+  the booth's own walls, and in the museum level the L1 monster stood 19.5 m away: the test's walk-to-the-monster
+  treated the monster's own body as blocking). Both test fixes in `AutoTest.cs`. Run 13 = **23/23**. Looks as asked:
+  `selftest\run13-booth\booth_front.png` (wooden booth, "BILLY'S", two lamps, black window with only his glowing
+  eyes, counter with radio, books, jar, candle). The spot finder found a booth spot in that shop.
 
 ## Packaging
 - `powershell -File tools\package.ps1`: release build (no self-test) + `dist\<name>-<version>.zip` with
