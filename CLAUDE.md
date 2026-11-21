@@ -5,7 +5,7 @@ crucifix that banishes level 1-2 enemies and stuns level 3 ones, with a really c
 Adam's global rules (`~/.claude/CLAUDE.md`) apply; this file holds what's specific to this mod.
 
 **New session? Start here**: 1.0.0 is done (self-tested 22/22, not published). **1.1.0 = Billy** on branch
-`billy-model` (9 commits, not pushed, not merged): the keeper renamed Billy, his look from a model file, a dark booth
+`billy-model` (not pushed, not merged into `main`): the keeper renamed Billy, his look from a model file, a dark booth
 where only his eyes show, DOORS sounds and radio music, the DOORS-style crucifix effect (red crack-and-shatter on
 level 3). Last self-test 23/23. **Adam was testing the booth in game when the 2026-11-21 session ended: ask how it
 went.** The hand-off prompt and screenshots are in `handoff\` (git-ignored). Read Status and Open below, then ask
