@@ -4,6 +4,9 @@ Started 2026-11-18 at Adam's request ("a mod for REPO, for Gale / BepInEx, that 
 crucifix that banishes level 1-2 enemies and stuns level 3 ones, with a really cool animation and VFX").
 Adam's global rules (`~/.claude/CLAUDE.md`) apply; this file holds what's specific to this mod.
 
+**New session? Start here**: 1.0.0 is done, self-tested (22/22) and installed in Gale; not published ("not yet").
+Read Status and Open below, then ask Adam what's next. Work only on this PC (REPO and Gale live here).
+
 ## Decisions (Adam, 2026-11-18)
 - **No Jeff**: Jeff is DOORS' character (LSPLASH). We use our **own** shopkeeper instead; Adam picked the
   **lantern-head keeper** (tall, thin, long dark coat, a glowing old lantern for a head). No DOORS names, art, sounds
@@ -52,7 +55,17 @@ Adam's global rules (`~/.claude/CLAUDE.md`) apply; this file holds what's specif
   (keeper, crucifix on the counter, price, screenshots, buys it) -> a level (truck delivery, fizzle, a level 1 monster
   banished + orb, a level 3 monster stunned, screenshots) -> quits. Report + screenshots land in
   `...\plugins\LanternKeeper\autotest\`. **Always rebuild without `-p:AutoTest=true` afterwards** (the self-test
-  build plays the game by itself; never ship it). It makes a new save in his REPO save list each run.
+  build plays the game by itself; never ship it). Afterwards move `autotest\` into the project's `selftest\`
+  (git-ignored) so the mod folder stays clean. It didn't leave saves in his REPO save list.
+  - Gotchas learned: a monster made by code starts hidden until its spawn timer runs out (`DespawnedTimerSet(0.1f)`
+    and wait for `Spawned`), and the game then moves it to one of its own spawn points, so walk the player to it
+    afterwards; move/delete the old `report.txt` before watching a new run (it's only rewritten when the test starts);
+    each run takes about 2 minutes; check REPO isn't running before building or launching.
+- Reading the game's code: decompile into the session's scratchpad (never the repo):
+  `ilspycmd -p -o <scratch>\game -r "D:\SteamLibrary\steamapps\common\REPO\REPO_Data\Managed" "...\Managed\Assembly-CSharp.dll"`
+  (ilspycmd is installed as a dotnet global tool). Game version tested: REPO 0.5.1, Unity 6000.3.17.
+- Harmless log error, not ours: `MissingMethodException: Method not found: void .MetaManager.DeleteSaveFile(string)`
+  comes from REPOLib 4.4.0 vs this game version.
 
 ## Status
 - 0.1.0: first test build, built 2026-11-18, installed in "Jeff Shop Test".
@@ -74,9 +87,8 @@ Adam's global rules (`~/.claude/CLAUDE.md`) apply; this file holds what's specif
 - **1.0.0 = the ready mod** (2026-11-20): release dll installed in "Jeff Shop Test"; Thunderstore/Gale zip
   `dist\Lantern_Keeper-1.0.0.zip` from `tools\package.ps1`. Not tested in multiplayer (needs a second player).
   Not published (Thunderstore only when Adam says so).
-- Things to check in the first test: the keeper's spot in the shop (log says where), the crucifix looks right and
-  can be bought, the use key works, banish drops the orb, stun on level 3, the effect looks good, nothing pink
-  (the log says which shaders were found), multiplayer later.
+- Still unchecked: **multiplayer** (needs a second player: keeper in the same spot for everyone, a non-host using
+  the crucifix, the effect showing for all), and Adam's own playthrough with the real E key.
 
 ## Packaging
 - `powershell -File tools\package.ps1`: release build (no self-test) + `dist\<name>-<version>.zip` with
