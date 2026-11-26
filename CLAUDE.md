@@ -7,8 +7,9 @@ Adam's global rules (`~/.claude/CLAUDE.md`) apply; this file holds what's specif
 **New session? Start here**: 1.0.0 is done (self-tested 22/22, not published). **1.1.0 = Billy** on branch
 `billy-model` (not pushed, not merged into `main`): the keeper renamed Billy, his look from a model file, a dark booth
 where only his eyes show, DOORS sounds and radio music, the DOORS-style crucifix effect (red crack-and-shatter on
-level 3). Last self-test 23/23. **Adam was testing the booth in game when the 2026-11-21 session ended: ask how it
-went.** The hand-off prompt and screenshots are in `handoff\` (git-ignored). Read Status and Open below, then ask
+level 3). Last self-test 23/23. **Adam tested it in game (2026-11-26): booth, sounds and the level 3 timing all good.**
+Next is the **release** (on hexium.gg + GitHub, not Thunderstore), on hold until he picks it up: see "Release plan" in
+Open. The hand-off prompt and screenshots are in `handoff\` (git-ignored). Read Status and Open below, then ask
 Adam what's next. Work only on this PC (REPO, Gale and the model/DOORS files live here).
 
 ## Decisions (Adam, 2026-11-18)
@@ -188,6 +189,8 @@ Adam what's next. Work only on this PC (REPO, Gale and the model/DOORS files liv
   treated the monster's own body as blocking). Both test fixes in `AutoTest.cs`. Run 13 = **23/23**. Looks as asked:
   `selftest\run13-booth\booth_front.png` (wooden booth, "BILLY'S", two lamps, black window with only his glowing
   eyes, counter with radio, books, jar, candle). The spot finder found a booth spot in that shop.
+- **Adam's in-game test (asked 2026-11-26)**: the booth "Looks good", the sounds "Sound fine" (volumes stay: cast 0.75,
+  fizzle 0.6, radio 0.5), the level 3 shatter is "In sync" with its sound. Then: "i kinda wanna release it now".
 
 ## Packaging
 - `powershell -File tools\package.ps1`: release build (no self-test) + `dist\<name>-<version>.zip` with
@@ -195,8 +198,21 @@ Adam what's next. Work only on this PC (REPO, Gale and the model/DOORS files liv
   and Gale expect). Never `billy.glb` (not ours to ship).
 
 ## Open / ideas
-- Publishing: Thunderstore (REPO mods live there; Gale installs from it). Only after Adam's tests, when he says so.
-  **2026-11-20, asked after 1.0.0: "Not yet"**. The zip is ready in `dist\` for when he does.
+- **Release plan (Adam, 2026-11-26)**: on **hexium.gg + GitHub, no Thunderstore** (his words: "hexium +github, no
+  thunderstpre"; he named the site hexium.gg). **Claude does the hexium.gg upload in his Chrome** (he signs in;
+  Claude fills the form and checks with him before Submit). **On hold** until he picks it up; two things first, both
+  "later" in his words:
+  - **What other players get** ("we will pick this up later leave it for now"). The model and DOORS sounds can't ship,
+    so the public mod is the lantern look at a plain counter (the booth only comes with the model), built-in sounds,
+    no radio music, the same blue/red crucifix effect. Options he was shown: release as is (README reworded so it
+    doesn't point at a `billy.glb` nobody can get; ~1-2% of his week), the booth + sign for the lantern look too
+    (small code change + one self-test, ~3-5%), or our own Billy model first (big).
+  - **A multiplayer test** with a second player ("later").
+  - Then, at release: merge `billy-model` into `main`, check hexium.gg's upload format, make the public GitHub repo
+    (check `.gitignore` keeps out `models\`, `sounds\`, `doors-audio\`, `handoff\`, `selftest\`, `dist\`; there's no
+    remote yet), tag `v1.1.0` with a players' changelog, package with `tools\package.ps1`. Version stays 1.1.0 (1.0.0
+    was never published) unless he says otherwise.
+- Older: publishing was going to be Thunderstore; **2026-11-20, asked after 1.0.0: "Not yet"**.
 - Maybe later: a sign over the counter, a voice line or two, the keeper reacting when the crucifix is bought.
 - 2026-11-21, earlier the same day: a session first declined the Billy model (a DOORS character from Sketchfab) and
   Adam said "alr i'll check what else we can use"; he then had another session start it and asked this one to finish
