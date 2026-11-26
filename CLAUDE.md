@@ -201,3 +201,6 @@ Adam what's next. Work only on this PC (REPO, Gale and the model/DOORS files liv
 - 2026-11-21, earlier the same day: a session first declined the Billy model (a DOORS character from Sketchfab) and
   Adam said "alr i'll check what else we can use"; he then had another session start it and asked this one to finish
   it. Done as a this-PC-only model (see Decisions): the published mod can't carry it.
+
+## Adam's website (added 2026-11-23)
+His website is `C:\Users\adam_\Documents\Website`: the only one we use; keep its theme and layout on every edit (his words: "i love this design and the layout ... this is the one we will be using"). Its rules and how it works: `C:\Users\adam_\Documents\Website\CLAUDE.md` (also in his personal rules).
