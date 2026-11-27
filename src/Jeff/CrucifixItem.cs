@@ -3,7 +3,7 @@ using System.Linq;
 using Photon.Pun;
 using UnityEngine;
 
-namespace LanternKeeper;
+namespace Jeff;
 
 internal enum CrucifixOutcome
 {

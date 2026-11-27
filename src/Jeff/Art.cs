@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace LanternKeeper;
+namespace Jeff;
 
 /// Materials and textures made in code (no asset bundle, no Unity editor needed).
 internal static class Art
@@ -160,7 +160,7 @@ internal static class Art
     private static Texture2D _rays;
     private static Shader _alpha;
 
-    /// A flat see-through black (an even darkness, e.g. inside Billy's booth). Drawn before the additive glows.
+    /// A flat see-through black (an even darkness, e.g. inside Jeff's booth). Drawn before the additive glows.
     internal static Material Veil(float alpha)
     {
         Material m = Smoke(new Color(0f, 0f, 0f, alpha));

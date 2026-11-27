@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace LanternKeeper;
+namespace Jeff;
 
 /// The crucifix's show, played on every player's screen, in the style of DOORS' crucifix (Adam, 2026-11-21:
 /// "remake the vfx to be like this", two YouTube remakes of the DOORS crucifix animation). Made in code: our own

@@ -2,14 +2,14 @@ using System.Linq;
 using TMPro;
 using UnityEngine;
 
-namespace LanternKeeper;
+namespace Jeff;
 
-/// Billy's shop booth (Adam, 2026-11-21: "make a little shop thing like he has in the original game like model it
+/// Jeff's shop booth (Adam, 2026-11-21: "make a little shop thing like he has in the original game like model it
 /// and make it dark so u only see his eyes"): a small wooden kiosk around him, open at the front above his counter,
 /// a sign on top, a lamp over the counter. Inside it's dark: a black veil across the window hides him and only his
-/// eyes glow through (BillyBody.GlowEyes). Our own build from boxes. Only with Billy's model; the built-in lantern
+/// eyes glow through (JeffBody.GlowEyes). Our own build from boxes. Only with Jeff's model; the built-in lantern
 /// look keeps the plain counter.
-/// Billy's space: on the floor at his spot, +Z towards the customer; his counter is at z 0.675-1.225, top 0.93.
+/// Jeff's space: on the floor at his spot, +Z towards the customer; his counter is at z 0.675-1.225, top 0.93.
 internal static class Booth
 {
     internal const float HalfWidth = 0.88f, Height = 2.5f, Back = -0.46f, Front = 0.64f;
@@ -53,7 +53,7 @@ internal static class Booth
         // The sign.
         Box(booth, "Sign", woodLight, new Vector3(0f, 2.22f, Front + 0.045f), new Vector3(1.24f, 0.32f, 0.035f), new Vector3(0f, 0f, -1.5f));
         Box(booth, "Sign Edge", woodDark, new Vector3(0f, 2.22f, Front + 0.035f), new Vector3(1.3f, 0.38f, 0.02f), new Vector3(0f, 0f, -1.5f));
-        SignText(booth, new Vector3(0f, 2.215f, Front + 0.065f), "BILLY'S");
+        SignText(booth, new Vector3(0f, 2.215f, Front + 0.065f), "JEFF'S");
 
         // Darkness inside: a black veil across the window (the side walls keep side views out).
         MeshKit.Part(booth, "Darkness", MeshKit.Quad, Art.Veil(0.93f), new Vector3(0f, windowMid, Front - 0.03f),
@@ -127,7 +127,7 @@ internal static class Booth
         }
         catch (System.Exception e)
         {
-            Plugin.Log.LogWarning("Couldn't write the sign on Billy's booth: " + e.Message);
+            Plugin.Log.LogWarning("Couldn't write the sign on Jeff's booth: " + e.Message);
         }
     }
 }

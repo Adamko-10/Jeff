@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- Renamed the mod, plugin (`Jeff.dll`, `Adamko10.Jeff`), commands (`/jeff`, `/jeff tp`), config, model file (`jeff.glb`), and booth sign to **Jeff**, and updated the mod icon.
+
 ## 1.1.0
 
 - The shopkeeper is now **Billy**. Chat commands: `/billy` (is he here?) and `/billy tp` (go to his counter).

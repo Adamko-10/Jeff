@@ -4,16 +4,16 @@ using Photon.Pun;
 using REPOLib.Modules;
 using UnityEngine;
 
-namespace LanternKeeper;
+namespace Jeff;
 
 /// Host only: when the shop has loaded, finds a spot against a wall near the checkout,
-/// spawns Billy there, and puts a crucifix on his counter.
+/// spawns Jeff there, and puts a crucifix on his counter.
 public class ShopSpawner : MonoBehaviour
 {
     private LevelGenerator _doneFor;
     private float _wait;
 
-    /// What happened at the last shop, for /billy (host only; empty until the shop has loaded).
+    /// What happened at the last shop, for /jeff (host only; empty until the shop has loaded).
     internal static string LastResult = "";
 
     private void Update()
@@ -42,23 +42,23 @@ public class ShopSpawner : MonoBehaviour
         }
         catch (System.Exception e)
         {
-            LastResult = "Something went wrong setting up Billy's shop (see the log).";
-            Plugin.Log.LogError("Couldn't set up Billy's shop: " + e);
+            LastResult = "Something went wrong setting up Jeff's shop (see the log).";
+            Plugin.Log.LogError("Couldn't set up Jeff's shop: " + e);
         }
     }
 
     private static void Spawn()
     {
-        if (BillyFactory.Ref == null)
+        if (JeffFactory.Ref == null)
         {
-            Plugin.Log.LogError("Billy's prefab wasn't registered.");
+            Plugin.Log.LogError("Jeff's prefab wasn't registered.");
             return;
         }
 
         Vector3 checkout = FindCheckout();
         if (!FindSpot(checkout, out Vector3 pos, out Quaternion rot))
         {
-            Plugin.Log.LogWarning("No good wall spot found for Billy; standing him near the checkout.");
+            Plugin.Log.LogWarning("No good wall spot found for Jeff; standing him near the checkout.");
             Vector3 p = checkout + Vector3.forward * 4f;
             if (Physics.Raycast(p + Vector3.up * 2f, Vector3.down, out RaycastHit h, 5f, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore)) p = h.point;
             pos = p;
@@ -67,21 +67,21 @@ public class ShopSpawner : MonoBehaviour
             rot = face.sqrMagnitude > 0.01f ? Quaternion.LookRotation(face) : Quaternion.identity;
         }
 
-        GameObject billy = NetworkPrefabs.SpawnNetworkPrefab(BillyFactory.Ref, pos, rot);
-        if (!billy)
+        GameObject jeff = NetworkPrefabs.SpawnNetworkPrefab(JeffFactory.Ref, pos, rot);
+        if (!jeff)
         {
-            LastResult = "Spawning Billy failed (see the log).";
-            Plugin.Log.LogError("Spawning Billy failed.");
+            LastResult = "Spawning Jeff failed (see the log).";
+            Plugin.Log.LogError("Spawning Jeff failed.");
             return;
         }
         LastResult = "He spawned, but isn't here any more.";
-        Plugin.Log.LogInfo($"Billy opened shop at {pos} (checkout at {checkout}).");
+        Plugin.Log.LogInfo($"Jeff opened shop at {pos} (checkout at {checkout}).");
 
         CrucifixFactory.TryBuild("shop");
         Item item = CrucifixFactory.Item;
         if (!item)
         {
-            LastResult = "Billy's here, but the crucifix item couldn't be made (see the log).";
+            LastResult = "Jeff's here, but the crucifix item couldn't be made (see the log).";
             Plugin.Log.LogWarning("No crucifix item to put on the counter.");
             return;
         }
@@ -110,7 +110,7 @@ public class ShopSpawner : MonoBehaviour
     private static bool FindSpot(Vector3 checkout, out Vector3 pos, out Quaternion rot)
         => FindSpot(checkout, true, out pos, out rot) || FindSpot(checkout, false, out pos, out rot);
 
-    /// booth: also needs room for Billy's booth (1.8 m wide, 2.5 m tall); tried first, then without.
+    /// booth: also needs room for Jeff's booth (1.8 m wide, 2.5 m tall); tried first, then without.
     private static bool FindSpot(Vector3 checkout, bool booth, out Vector3 pos, out Quaternion rot)
     {
         pos = default;
@@ -138,7 +138,7 @@ public class ShopSpawner : MonoBehaviour
                 && !Physics.CheckSphere(h.point + Vector3.up * 1f, 0.3f, solid, QueryTriggerInteraction.Ignore))
                 origins.Add(h.point);
         }
-        Plugin.Log.LogInfo($"Looking for Billy's spot among {origins.Count} places{(booth ? " (with room for his booth)" : "")}.");
+        Plugin.Log.LogInfo($"Looking for Jeff's spot among {origins.Count} places{(booth ? " (with room for his booth)" : "")}.");
 
         foreach (Vector3 start in origins)
         {
@@ -155,7 +155,7 @@ public class ShopSpawner : MonoBehaviour
                 p = floor.point;
                 Quaternion r = Quaternion.LookRotation(face);
 
-                // Room for Billy, the counter, and someone standing at it, away from the checkout.
+                // Room for Jeff, the counter, and someone standing at it, away from the checkout.
                 if (Physics.CheckBox(p + Vector3.up * 1.15f, new Vector3(0.36f, 0.9f, 0.36f), r, solid, QueryTriggerInteraction.Ignore)) continue;
                 if (booth && Physics.CheckBox(p + Vector3.up * 1.33f + face * 0.09f, new Vector3(Booth.HalfWidth + 0.02f, 1.15f, 0.54f), r, solid, QueryTriggerInteraction.Ignore)) continue;
                 Vector3 counter = p + face * 0.95f;

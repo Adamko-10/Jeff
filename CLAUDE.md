@@ -4,10 +4,10 @@ Started 2026-11-18 at Adam's request ("a mod for REPO, for Gale / BepInEx, that 
 crucifix that banishes level 1-2 enemies and stuns level 3 ones, with a really cool animation and VFX").
 Adam's global rules (`~/.claude/CLAUDE.md`) apply; this file holds what's specific to this mod.
 
-**New session? Start here**: **1.1.0 = Billy, released 2026-11-27** on hexium.gg
-(repo.hexium.gg/mods/Adamko_10/Billy) and GitHub (github.com/Adamko-10/Billy). `billy-model` merged into `main`.
-Multiplayer still untested. Read Status and Open below, then ask Adam what's next.
-Work on this PC (REPO and Gale live here).
+**New session? Start here**: **1.1.1 = Jeff, updated 2026-11-28** (renamed from Billy 1.1.0 to Jeff with a new icon,
+`Jeff.dll`, `Adamko10.Jeff`, `/jeff`, `JEFF'S` sign, `jeff.glb`), pushed to GitHub (`github.com/Adamko-10/Billy`, tag `v1.1.1`).
+1.1.0 (Billy) remains preserved in history and release `v1.1.0`. Multiplayer still untested. Read Status and Open below,
+then ask Adam what's next. Work on this PC (REPO and Gale live here).
 
 ## Decisions (Adam, 2026-11-18)
 - **No Jeff**: Jeff is DOORS' character (LSPLASH). We use our **own** shopkeeper instead; Adam picked the
@@ -187,10 +187,12 @@ Work on this PC (REPO and Gale live here).
 
 ## Packaging
 - `powershell -File tools\package.ps1`: release build (no self-test) + `dist\<name>-<version>.zip` with
-  Billy.dll (LanternKeeper.dll before 1.1.0), manifest.json, icon.png, README.md, CHANGELOG.md (what Thunderstore
+  Jeff.dll (Billy.dll in 1.1.0, LanternKeeper.dll before 1.1.0), manifest.json, icon.png, README.md, CHANGELOG.md (what Thunderstore
   and Gale expect).
 
 ## Open / ideas
+- **1.1.1 released (2026-11-28)**: renamed to **Jeff** (`Jeff.dll`, `Adamko10.Jeff`, `/jeff`, `/jeff tp`, `JEFF'S` sign, `jeff.glb`)
+  with a new icon; pushed on top of `v1.1.0` on GitHub (`github.com/Adamko-10/Billy`, tag `v1.1.1`).
 - **1.1.0 released (2026-11-27)**: published on hexium.gg (repo.hexium.gg/mods/Adamko_10/Billy, team Adamko_10) and
   GitHub (github.com/Adamko-10/Billy, tag `v1.1.0`, release with zip and players' changelog). `billy-model` merged
   into `main`. No Thunderstore. Multiplayer still untested.

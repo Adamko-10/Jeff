@@ -2,7 +2,7 @@ using System.Linq;
 using HarmonyLib;
 using UnityEngine;
 
-namespace LanternKeeper;
+namespace Jeff;
 
 /// Holds the inactive templates the game copies when it spawns our objects.
 internal static class PrefabHolder
@@ -15,7 +15,7 @@ internal static class PrefabHolder
         {
             if (!_holder)
             {
-                _holder = new GameObject("Billy Prefabs");
+                _holder = new GameObject("Jeff Prefabs");
                 _holder.SetActive(false);
                 Object.DontDestroyOnLoad(_holder);
             }
@@ -28,7 +28,7 @@ internal static class PrefabHolder
 /// grab / inventory / network parts), then swaps in our own model and behaviour.
 internal static class CrucifixFactory
 {
-    internal const string ItemAssetName = "Item Crucifix Billy";
+    internal const string ItemAssetName = "Item Crucifix Jeff";
 
     internal static Item Item;
     internal static GameObject Prefab;
@@ -262,7 +262,7 @@ internal static class CrucifixPatches
     [HarmonyPriority(Priority.First)]
     private static void RunStartStatsPostfix() => CrucifixFactory.TryBuild("run start, items loaded");
 
-    /// The crucifix is only sold by Billy, so keep it off the normal shop shelves.
+    /// The crucifix is only sold by Jeff, so keep it off the normal shop shelves.
     [HarmonyPatch(typeof(ShopManager), nameof(ShopManager.GetAllItemsFromStatsManager))]
     [HarmonyPostfix]
     private static void KeepOffShelves(ShopManager __instance)

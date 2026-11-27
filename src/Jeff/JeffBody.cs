@@ -3,12 +3,12 @@ using System.Diagnostics;
 using System.IO;
 using UnityEngine;
 
-namespace LanternKeeper;
+namespace Jeff;
 
-/// Loads billy.glb (from the mod's folder) once and keeps it as a hidden template that each Billy copies.
-internal static class BillyModel
+/// Loads jeff.glb (from the mod's folder) once and keeps it as a hidden template that each Jeff copies.
+internal static class JeffModel
 {
-    internal const string FileName = "billy.glb";
+    internal const string FileName = "jeff.glb";
     private static GameObject _template;
     private static bool _tried;
 
@@ -30,32 +30,32 @@ internal static class BillyModel
             string path = FindFile();
             if (path == null)
             {
-                Plugin.Log.LogInfo($"No {FileName} in the mod's folder, so Billy has the built-in look.");
+                Plugin.Log.LogInfo($"No {FileName} in the mod's folder, so Jeff has the built-in look.");
                 return null;
             }
-            var holder = new GameObject("Billy Model");
+            var holder = new GameObject("Jeff Model");
             holder.transform.SetParent(PrefabHolder.Root, false);
             try
             {
                 var sw = Stopwatch.StartNew();
                 GlbLoader.Load(path, holder.transform);
                 _template = holder;
-                Plugin.Log.LogInfo($"Billy's model loaded from {Path.GetFileName(path)} in {sw.ElapsedMilliseconds} ms.");
+                Plugin.Log.LogInfo($"Jeff's model loaded from {Path.GetFileName(path)} in {sw.ElapsedMilliseconds} ms.");
             }
             catch (System.Exception e)
             {
                 Object.Destroy(holder);
-                Plugin.Log.LogError($"Couldn't load {path}, so Billy has the built-in look: {e}");
+                Plugin.Log.LogError($"Couldn't load {path}, so Jeff has the built-in look: {e}");
             }
             return _template;
         }
     }
 }
 
-/// Billy from billy.glb: a big dark head with two glowing eyes, standing on six tentacles behind his counter.
+/// Jeff from jeff.glb: a big dark head with two glowing eyes, standing on six tentacles behind his counter.
 /// In the file the tentacles stand in a row in front of his face, pointing up (a rig layout, not a pose),
 /// so they're placed here under his head, reaching down to the floor. Bones are found by that file's names.
-internal class BillyBody : KeeperBody
+internal class JeffBody : JeffBodyBase
 {
     private const float HeadWidth = 0.8f;    // m, at Size 1
     private const float HeadBottom = 1.05f;  // m above the floor, at Size 1
@@ -73,12 +73,12 @@ internal class BillyBody : KeeperBody
         public Quaternion[] SegRest;
         public Vector3 ChainLocal;  // the tentacle's direction in its base bone's own space
         public Vector3 TipLocal;    // the tip, in the last segment's own space
-        public Vector3 Out, Axis;   // outwards, and the axis its curl turns around (Billy's space)
+        public Vector3 Out, Axis;   // outwards, and the axis its curl turns around (Jeff's space)
         public float Tilt;          // degrees out from straight down, so the tip reaches the floor
         public float Phase;
     }
 
-    private Transform _root;   // Billy's own transform: on the floor, +Z towards the customer
+    private Transform _root;   // Jeff's own transform: on the floor, +Z towards the customer
     private Transform _head;
     private Quaternion _headRest;
     private Vector3 _headRestPos, _headCenter; // the centre in the head bone's parent space
@@ -97,21 +97,21 @@ internal class BillyBody : KeeperBody
 
     internal override Vector3 HeadPosition => _head ? _head.parent.TransformPoint(_headCenter) : transform.position;
 
-    /// Billy's body from billy.glb, or null if there's no model (or it isn't Billy's rig).
-    internal static BillyBody TryCreate(Transform npc)
+    /// Jeff's body from jeff.glb, or null if there's no model (or it isn't Jeff's rig).
+    internal static JeffBody TryCreate(Transform npc)
     {
-        GameObject template = BillyModel.Template;
+        GameObject template = JeffModel.Template;
         if (!template) return null;
         GameObject go = Instantiate(template, npc, false);
         go.name = "Body";
-        var body = go.AddComponent<BillyBody>();
+        var body = go.AddComponent<JeffBody>();
         try
         {
             if (body.Setup(npc)) return body;
         }
         catch (System.Exception e)
         {
-            Plugin.Log.LogError("Setting up Billy's model failed: " + e);
+            Plugin.Log.LogError("Setting up Jeff's model failed: " + e);
         }
         DestroyImmediate(go);
         return null;
@@ -119,7 +119,7 @@ internal class BillyBody : KeeperBody
 
     private bool Fail(string why)
     {
-        Plugin.Log.LogWarning($"{BillyModel.FileName} isn't Billy's rig ({why}), so Billy has the built-in look.");
+        Plugin.Log.LogWarning($"{JeffModel.FileName} isn't Jeff's rig ({why}), so Jeff has the built-in look.");
         return false;
     }
 
@@ -137,7 +137,7 @@ internal class BillyBody : KeeperBody
     private bool Setup(Transform npc)
     {
         _root = npc;
-        _size = Plugin.BillySize.Value;
+        _size = Plugin.JeffSize.Value;
         SkinnedMeshRenderer[] renderers = GetComponentsInChildren<SkinnedMeshRenderer>(true);
         if (renderers.Length == 0 || !renderers[0].rootBone) return Fail("no skinned meshes");
         Transform skeleton = renderers[0].rootBone;
@@ -241,14 +241,14 @@ internal class BillyBody : KeeperBody
             radio.position += _root.TransformPoint(new Vector3(0.37f, 0.945f, 0.8f)) - bottom;
         }
 
-        Plugin.Log.LogInfo($"Billy's model is set up: {_legs.Length} tentacles (tilts {string.Join(", ", System.Array.ConvertAll(_legs, l => l.Tilt.ToString("0")))} deg), " +
+        Plugin.Log.LogInfo($"Jeff's model is set up: {_legs.Length} tentacles (tilts {string.Join(", ", System.Array.ConvertAll(_legs, l => l.Tilt.ToString("0")))} deg), " +
                            $"head {head.size.x * scale:0.00} m wide at {HeadBottom * _size:0.00}-{HeadBottom * _size + head.size.y * scale:0.00} m, radio {(radio && hasRadio ? "on the counter" : "none")}.");
         return true;
     }
 
     // ---------- tentacles ----------
 
-    /// Points a tentacle along dir (Billy's space) and bends each segment by _bend (degrees, outwards).
+    /// Points a tentacle along dir (Jeff's space) and bends each segment by _bend (degrees, outwards).
     private void PoseLeg(Leg leg, Vector3 dir)
     {
         leg.Base.localPosition = leg.BaseLocalPos;

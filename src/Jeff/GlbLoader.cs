@@ -5,7 +5,7 @@ using System.Text;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace LanternKeeper;
+namespace Jeff;
 
 /// <summary>
 /// Minimal runtime glTF 2.0 Binary (.glb) loader: meshes, materials (base colour, normal map, emission),

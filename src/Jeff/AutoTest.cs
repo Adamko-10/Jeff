@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using UnityEngine;
 
-namespace LanternKeeper;
+namespace Jeff;
 
 /// TEST BUILDS ONLY (built with -p:AutoTest=true). Plays through the mod on its own in singleplayer:
 /// starts a run, jumps to the shop, checks the keeper and his crucifix, buys it, goes into a level and uses it
@@ -65,7 +65,7 @@ public class AutoTest : MonoBehaviour
         _dir = Path.Combine(Path.GetDirectoryName(typeof(Plugin).Assembly.Location), "autotest");
         Directory.CreateDirectory(_dir);
         foreach (string f in Directory.GetFiles(_dir)) File.Delete(f);
-        Log("Billy self-test started.");
+        Log("Jeff self-test started.");
 
         yield return WaitFor(() => RunManager.instance && SemiFunc.IsMainMenu() && GameDirector.instance && GameDirector.instance.currentState == GameDirector.gameState.Main, 180f);
         yield return new WaitForSecondsRealtime(4f);
@@ -106,7 +106,7 @@ public class AutoTest : MonoBehaviour
 
     private IEnumerator ShopPhase()
     {
-        BillyNpc keeper = BillyNpc.Current;
+        JeffNpc keeper = JeffNpc.Current;
         Check(keeper, "keeper spawned in the shop" + (keeper ? $" at {keeper.transform.position}" : $" ({ShopSpawner.LastResult})"));
         if (!keeper) yield break;
 
@@ -122,17 +122,17 @@ public class AutoTest : MonoBehaviour
 
         // Look at him from the customer spot, then from further back.
         Transform k = keeper.transform;
-        BillyCommands.MovePlayer(k.position + k.forward * 1.9f, Quaternion.LookRotation(-k.forward));
+        JeffCommands.MovePlayer(k.position + k.forward * 1.9f, Quaternion.LookRotation(-k.forward));
         yield return new WaitForSecondsRealtime(0.6f);
         Aim(onCounter ? onCounter.transform.position : keeper.CounterDisplaySpot);
         yield return new WaitForSecondsRealtime(1.5f);
         Shot("01_shop_counter");
-        BillyCommands.MovePlayer(k.position + k.forward * 3.8f, Quaternion.LookRotation(-k.forward));
+        JeffCommands.MovePlayer(k.position + k.forward * 3.8f, Quaternion.LookRotation(-k.forward));
         yield return new WaitForSecondsRealtime(0.6f);
         Aim(k.position + Vector3.up * 1.4f);
         yield return new WaitForSecondsRealtime(2.5f);
-        Shot("02_shop_billy_front");
-        Check(keeper.HasModel || BillyModel.FindFile() == null, "Billy has his billy.glb model" + (BillyModel.FindFile() == null ? " (no billy.glb installed: built-in look)" : ""));
+        Shot("02_shop_jeff_front");
+        Check(keeper.HasModel || JeffModel.FindFile() == null, "Jeff has his jeff.glb model" + (JeffModel.FindFile() == null ? " (no jeff.glb installed: built-in look)" : ""));
         // From the front at an angle (whichever side has room; checked from in front of his booth, not inside it).
         int walls = LayerMask.GetMask("Default");
         foreach (float side in new[] { 1f, -1f })
@@ -140,16 +140,16 @@ public class AutoTest : MonoBehaviour
             Vector3 from = k.position + k.forward * 1.6f + Vector3.up * 1.2f;
             if (Physics.Raycast(from, k.right * side, 2.4f, walls, QueryTriggerInteraction.Ignore)) continue;
             Vector3 at = k.position + k.forward * 1.6f + k.right * (side * 2f);
-            BillyCommands.MovePlayer(at, Quaternion.LookRotation(Flat(k.position - at)));
+            JeffCommands.MovePlayer(at, Quaternion.LookRotation(Flat(k.position - at)));
             yield return new WaitForSecondsRealtime(0.6f);
             Aim(k.position + Vector3.up * 1.0f);
             yield return new WaitForSecondsRealtime(1.5f);
-            Shot("02b_shop_billy_side");
+            Shot("02b_shop_jeff_side");
             break;
         }
-        BillyCommands.Status();
+        JeffCommands.Status();
         yield return new WaitForSecondsRealtime(0.8f);
-        yield return ShotAndWait("03_billy_command");
+        yield return ShotAndWait("03_jeff_command");
 
         // The checkout: the same purchase call the game makes for any bought item.
         StatsManager.instance.ItemPurchase(CrucifixFactory.Item.name);
@@ -176,7 +176,7 @@ public class AutoTest : MonoBehaviour
 
         CrucifixItem cross = fromTruck ? fromTruck : SpawnCrucifixNear(standAt);
         yield return new WaitForSecondsRealtime(1f);
-        BillyCommands.MovePlayer(standAt, Quaternion.LookRotation(Flat(enemyAt - standAt)));
+        JeffCommands.MovePlayer(standAt, Quaternion.LookRotation(Flat(enemyAt - standAt)));
         yield return Hold(cross);
         Aim(standAt + Vector3.up * 5f + Flat(enemyAt - standAt) * 2f);
         yield return new WaitForSecondsRealtime(0.5f);
@@ -190,7 +190,7 @@ public class AutoTest : MonoBehaviour
         // Level 3: stun.
         CrucifixItem second = SpawnCrucifixNear(standAt);
         yield return new WaitForSecondsRealtime(1f);
-        BillyCommands.MovePlayer(standAt, Quaternion.LookRotation(Flat(enemyAt - standAt)));
+        JeffCommands.MovePlayer(standAt, Quaternion.LookRotation(Flat(enemyAt - standAt)));
         yield return MonsterTest(second, EnemyParent.Difficulty.Difficulty3, standAt, enemyAt);
     }
 
@@ -209,7 +209,7 @@ public class AutoTest : MonoBehaviour
         // The game puts a new monster at one of its own spawn points, so go to where it really is.
         if (enemy) enemy.Enemy.Freeze(3f);
         standAt = SpotFacing(CrucifixItem.Center(enemy), standAt);
-        BillyCommands.MovePlayer(standAt, Quaternion.LookRotation(Flat(CrucifixItem.Center(enemy) - standAt)));
+        JeffCommands.MovePlayer(standAt, Quaternion.LookRotation(Flat(CrucifixItem.Center(enemy) - standAt)));
         yield return new WaitForSecondsRealtime(0.8f);
         yield return Hold(cross);
         Aim(CrucifixItem.Center(enemy));

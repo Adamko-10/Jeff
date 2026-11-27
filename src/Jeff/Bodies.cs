@@ -1,10 +1,10 @@
 using UnityEngine;
 
-namespace LanternKeeper;
+namespace Jeff;
 
 /// What the shopkeeper's body does: stand behind the counter, look at a point, wave, gesture at the counter.
-/// Billy's model (BillyBody) when billy.glb is there; otherwise the built-in lantern look (LanternBody).
-internal abstract class KeeperBody : MonoBehaviour
+/// Jeff's model (JeffBody) when jeff.glb is there; otherwise the built-in lantern look (LanternBody).
+internal abstract class JeffBodyBase : MonoBehaviour
 {
     /// Where his head is (for sounds).
     internal abstract Vector3 HeadPosition { get; }
@@ -27,8 +27,8 @@ internal abstract class KeeperBody : MonoBehaviour
 }
 
 /// The built-in look, made in code (the 1.0.0 keeper): tall and thin, a long dark coat, an old iron lantern
-/// for a head. Shown when billy.glb is missing, e.g. for a friend who has the mod but not the model file.
-internal class LanternBody : KeeperBody
+/// for a head. Shown when jeff.glb is missing, e.g. for a friend who has the mod but not the model file.
+internal class LanternBody : JeffBodyBase
 {
     private static readonly Color FlameColor = new Color(1f, 0.7f, 0.32f);
 

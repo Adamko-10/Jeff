@@ -2,11 +2,11 @@
 
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
-    <AssemblyName>Billy</AssemblyName>
-    <RootNamespace>LanternKeeper</RootNamespace>
+    <AssemblyName>Jeff</AssemblyName>
+    <RootNamespace>Jeff</RootNamespace>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
     <NoWarn>$(NoWarn);CS0649;CS0169;CS8632</NoWarn>
@@ -30,7 +30,7 @@
        Turn it off with -p:InstallToGale=false. -->
   <PropertyGroup>
     <InstallToGale Condition="'$(InstallToGale)' == ''">true</InstallToGale>
-    <GaleInstallDir>$(GaleProfile)\BepInEx\plugins\Billy</GaleInstallDir>
+    <GaleInstallDir>$(GaleProfile)\BepInEx\plugins\Jeff</GaleInstallDir>
     <RepoRoot>$(MSBuildProjectDirectory)\..\..</RepoRoot>
   </PropertyGroup>
 
@@ -41,8 +41,9 @@
     <Warning Condition="'$(RepoRunningCode)' == '0'" Text="REPO is running, so this build was NOT copied into Gale. Close the game and build again." />
     <ItemGroup>
       <GaleFiles Include="$(TargetPath);$(RepoRoot)\icon.png;$(RepoRoot)\manifest.json;$(RepoRoot)\README.md;$(RepoRoot)\CHANGELOG.md" />
-      <!-- Billy's model, models\billy.glb -->
-      <GaleFiles Include="$(RepoRoot)\models\billy.glb" Condition="Exists('$(RepoRoot)\models\billy.glb')" />
+      <!-- Jeff's model, models\jeff.glb (falls back to models\billy.glb if present) -->
+      <GaleFiles Include="$(RepoRoot)\models\jeff.glb" Condition="Exists('$(RepoRoot)\models\jeff.glb')" />
+      <GaleFiles Include="$(RepoRoot)\models\billy.glb" Condition="!Exists('$(RepoRoot)\models\jeff.glb') and Exists('$(RepoRoot)\models\billy.glb')" />
       <!-- Sound files (sounds\*.wav) -->
       <GaleSounds Include="$(RepoRoot)\sounds\*.wav" />
     </ItemGroup>

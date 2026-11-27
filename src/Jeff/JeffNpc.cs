@@ -2,35 +2,35 @@ using Photon.Pun;
 using REPOLib.Modules;
 using UnityEngine;
 
-namespace LanternKeeper;
+namespace Jeff;
 
-/// Billy is a network object (so every player sees him in the same spot);
+/// Jeff is a network object (so every player sees him in the same spot);
 /// his body is loaded from a GLB model on each player's machine.
-internal static class BillyFactory
+internal static class JeffFactory
 {
-    internal const string PrefabId = "LanternKeeper/Billy";
+    internal const string PrefabId = "Jeff/Jeff";
     internal static PrefabRef Ref;
 
     internal static void Build()
     {
-        var template = new GameObject("Billy");
+        var template = new GameObject("Jeff");
         template.transform.SetParent(PrefabHolder.Root, false);
         var view = template.AddComponent<PhotonView>();
         view.Synchronization = ViewSynchronization.Off;
         view.OwnershipTransfer = OwnershipOption.Fixed;
-        template.AddComponent<BillyNpc>();
+        template.AddComponent<JeffNpc>();
         Ref = NetworkPrefabs.RegisterNetworkPrefab(PrefabId, template);
     }
 }
 
-/// Billy, the shopkeeper. Sells crucifixes from his counter, looks at whoever comes close, waves, and
-/// points at his counter now and then. His body is billy.glb from the mod folder (BillyBody), or the
+/// Jeff, the shopkeeper. Sells crucifixes from his counter, looks at whoever comes close, waves, and
+/// points at his counter now and then. His body is jeff.glb from the mod folder (JeffBody), or the
 /// built-in lantern look if that file is missing (LanternBody).
-public class BillyNpc : MonoBehaviour
+public class JeffNpc : MonoBehaviour
 {
     private static readonly Color FlameColor = new Color(1f, 0.7f, 0.32f);
 
-    private KeeperBody _body;
+    private JeffBodyBase _body;
     private Transform _candleGlow;
     private Light _candleLight;
     private Material _candleGlowMat;
@@ -41,11 +41,11 @@ public class BillyNpc : MonoBehaviour
     private Vector3 _idleLook;
     private float _nextIdleLook;
 
-    /// Billy in the current level, if any (every player has one once he spawns).
-    internal static BillyNpc Current;
+    /// Jeff in the current level, if any (every player has one once he spawns).
+    internal static JeffNpc Current;
 
-    /// Which look he has (for the self-test and /billy).
-    internal bool HasModel => _body is BillyBody;
+    /// Which look he has (for the self-test and /jeff).
+    internal bool HasModel => _body is JeffBody;
 
     private void OnDestroy()
     {
@@ -64,13 +64,13 @@ public class BillyNpc : MonoBehaviour
     {
         Current = this;
         BuildCounter();
-        _body = BillyBody.TryCreate(transform);
+        _body = JeffBody.TryCreate(transform);
         if (!_body) _body = LanternBody.Create(transform);
         // With his model he keeps shop in a dark booth where only his eyes show.
-        if (_body is BillyBody billy)
+        if (_body is JeffBody jeff)
         {
             Booth.Build(transform);
-            billy.GlowEyes();
+            jeff.GlowEyes();
         }
         // Music from the radio on the back right of his counter (only if a radio.wav was added).
         Sfx.PlayRadio(transform, new Vector3(0.37f, 1.05f, 0.8f), Plugin.RadioVolume.Value);

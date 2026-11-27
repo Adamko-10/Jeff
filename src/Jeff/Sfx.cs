@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using UnityEngine;
 
-namespace LanternKeeper;
+namespace Jeff;
 
 /// The sounds. Built in: synthesized in code at start-up (our own, no recorded audio).
 /// On top of that, a WAV file in the mod's "sounds" folder replaces the sound with the same name
@@ -22,8 +22,8 @@ internal static class Sfx
     internal static AudioClip ChainBreak; // the stun ends and the chains snap
     internal static AudioClip Fizzle;     // nothing to aim at
     internal static AudioClip Crumble;    // the crucifix turns to dust
-    internal static AudioClip Hum;        // Billy's "hm-hm" greeting
-    internal static AudioClip Radio;      // music from Billy's radio (file only)
+    internal static AudioClip Hum;        // Jeff's "hm-hm" greeting
+    internal static AudioClip Radio;      // music from Jeff's radio (file only)
 
     private static System.Random _rng = new System.Random(618);
 
@@ -257,7 +257,7 @@ internal static class Sfx
         src.gameObject.AddComponent<SfxFade>().Begin(src, seconds);
     }
 
-    /// Music from Billy's radio: loops, through the game's music volume. Thin like a small speaker up close,
+    /// Music from Jeff's radio: loops, through the game's music volume. Thin like a small speaker up close,
     /// muffled further away.
     internal static AudioSource PlayRadio(Transform parent, Vector3 localPos, float volume)
     {
