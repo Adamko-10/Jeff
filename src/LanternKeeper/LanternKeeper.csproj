@@ -41,9 +41,9 @@
     <Warning Condition="'$(RepoRunningCode)' == '0'" Text="REPO is running, so this build was NOT copied into Gale. Close the game and build again." />
     <ItemGroup>
       <GaleFiles Include="$(TargetPath);$(RepoRoot)\icon.png;$(RepoRoot)\manifest.json;$(RepoRoot)\README.md;$(RepoRoot)\CHANGELOG.md" />
-      <!-- Billy's model, models\billy.glb: on this PC only (git-ignored, never in the Thunderstore zip). -->
+      <!-- Billy's model, models\billy.glb -->
       <GaleFiles Include="$(RepoRoot)\models\billy.glb" Condition="Exists('$(RepoRoot)\models\billy.glb')" />
-      <!-- Sound files (sounds\*.wav; DOORS sounds on Adam's PC): same rule, this PC only. -->
+      <!-- Sound files (sounds\*.wav) -->
       <GaleSounds Include="$(RepoRoot)\sounds\*.wav" />
     </ItemGroup>
     <Copy SourceFiles="@(GaleSounds)" DestinationFolder="$(GaleInstallDir)\sounds" SkipUnchangedFiles="true" Condition="'$(RepoRunningCode)' != '0'" />

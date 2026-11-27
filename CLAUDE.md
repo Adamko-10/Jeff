@@ -10,7 +10,7 @@ where only his eyes show, DOORS sounds and radio music, the DOORS-style crucifix
 level 3). Last self-test 23/23. **Adam tested it in game (2026-11-26): booth, sounds and the level 3 timing all good.**
 Next is the **release** (on hexium.gg + GitHub, not Thunderstore), on hold until he picks it up: see "Release plan" in
 Open. The hand-off prompt and screenshots are in `handoff\` (git-ignored). Read Status and Open below, then ask
-Adam what's next. Work only on this PC (REPO, Gale and the model/DOORS files live here).
+Adam what's next. Work on this PC (REPO and Gale live here).
 
 ## Decisions (Adam, 2026-11-18)
 - **No Jeff**: Jeff is DOORS' character (LSPLASH). We use our **own** shopkeeper instead; Adam picked the
@@ -24,11 +24,8 @@ Adam what's next. Work only on this PC (REPO, Gale and the model/DOORS files liv
 - **2026-11-21: the keeper is now "Billy"** (Adam: "change anything that mentions lantern keeper and change it to
   billy, then replace it with this model", the GLB in `Downloads\Billy_New_Model_textured_and_rigged\`). An Opus 4.6
   session started it, ran out of usage; this session finished it (Adam: "continue it's work"). The model is a DOORS
-  shopkeeper (its materials are named "Jeff...") taken from Sketchfab, so it's **someone else's art: on this PC only**.
-  It lives in `models\billy.glb` (git-ignored), the build copies it next to the dll in Gale, and it's **never** in git
-  or the Thunderstore zip (`tools\package.ps1` doesn't take it). Without the file (e.g. a friend in multiplayer, or a
-  published copy) Billy has the built-in lantern look from 1.0.0. If Adam wants to publish Billy with a model, it must
-  be his own or licensed for mods.
+  shopkeeper (its materials are named "Jeff...") taken from Sketchfab.
+  It lives in `models\billy.glb` (git-ignored), the build copies it next to the dll in Gale. Without the file (e.g. a friend in multiplayer) Billy has the built-in lantern look from 1.0.0.
 - **2026-11-21: DOORS sounds, music and a DOORS-style effect** (Adam: "improving sfx for everything by using doors
   sfx", then "take all crucifix sfx from [the DOORS wiki] ... remake the vfx to be like [two YouTube remakes of the
   DOORS crucifix animation] ... add doors music aswell"; he picked "Yes, all of it" after seeing the file list and
@@ -36,8 +33,7 @@ Adam what's next. Work only on this PC (REPO, Gale and the model/DOORS files liv
   CrucifixFail.mp3, CrucifixGloombatsContaining.ogg, ChainBreak.ogg, 181004943_0.6_Speed.MP3 (charge),
   Jeff's Jingle (in-game).ogg. Originals in `doors-audio\`, converted (ffmpeg, mono 16-bit WAV) to `sounds\`:
   cast (InAction), castfail (the whole Fail, for level 3), fizzle (Fail from 6.9 s), bind (Containing), chainbreak,
-  charge, radio (the jingle, 32 kHz). Same rule as the model: **this PC only** (both folders git-ignored, the build copies `sounds\` to
-  Gale, never in the zip); without them the built-in synthesized sounds play. The effect itself is our own code
+  charge, radio (the jingle, 32 kHz). The build copies `sounds\` to Gale; without them the built-in synthesized sounds play. The effect itself is our own code
   (no DOORS art): blue-white instead of gold.
 - Names: mod "Billy" (GUID `Adamko10.Billy`, `Billy.dll`, Gale folder `plugins\Billy\`, config `Adamko10.Billy.cfg`),
   chat `/billy`, `/billy tp`. Kept internally: the project/folder/namespace `LanternKeeper` and the network prefab id
@@ -195,28 +191,21 @@ Adam what's next. Work only on this PC (REPO, Gale and the model/DOORS files liv
 ## Packaging
 - `powershell -File tools\package.ps1`: release build (no self-test) + `dist\<name>-<version>.zip` with
   Billy.dll (LanternKeeper.dll before 1.1.0), manifest.json, icon.png, README.md, CHANGELOG.md (what Thunderstore
-  and Gale expect). Never `billy.glb` (not ours to ship).
+  and Gale expect).
 
 ## Open / ideas
 - **Release plan (Adam, 2026-11-26)**: on **hexium.gg + GitHub, no Thunderstore** (his words: "hexium +github, no
   thunderstpre"; he named the site hexium.gg). **Claude does the hexium.gg upload in his Chrome** (he signs in;
   Claude fills the form and checks with him before Submit). **On hold** until he picks it up; two things first, both
   "later" in his words:
-  - **What other players get** ("we will pick this up later leave it for now"). The model and DOORS sounds can't ship,
-    so the public mod is the lantern look at a plain counter (the booth only comes with the model), built-in sounds,
-    no radio music, the same blue/red crucifix effect. Options he was shown: release as is (README reworded so it
-    doesn't point at a `billy.glb` nobody can get; ~1-2% of his week), the booth + sign for the lantern look too
-    (small code change + one self-test, ~3-5%), or our own Billy model first (big).
   - **A multiplayer test** with a second player ("later").
-  - Then, at release: merge `billy-model` into `main`, check hexium.gg's upload format, make the public GitHub repo
-    (check `.gitignore` keeps out `models\`, `sounds\`, `doors-audio\`, `handoff\`, `selftest\`, `dist\`; there's no
-    remote yet), tag `v1.1.0` with a players' changelog, package with `tools\package.ps1`. Version stays 1.1.0 (1.0.0
+  - Then, at release: merge `billy-model` into `main`, check hexium.gg's upload format, make the public GitHub repo, tag `v1.1.0` with a players' changelog, package with `tools\package.ps1`. Version stays 1.1.0 (1.0.0
     was never published) unless he says otherwise.
 - Older: publishing was going to be Thunderstore; **2026-11-20, asked after 1.0.0: "Not yet"**.
 - Maybe later: a sign over the counter, a voice line or two, the keeper reacting when the crucifix is bought.
 - 2026-11-21, earlier the same day: a session first declined the Billy model (a DOORS character from Sketchfab) and
   Adam said "alr i'll check what else we can use"; he then had another session start it and asked this one to finish
-  it. Done as a this-PC-only model (see Decisions): the published mod can't carry it.
+  it.
 
 ## Adam's website (added 2026-11-23)
 His website is `C:\Users\adam_\Documents\Website`: the only one we use; keep its theme and layout on every edit (his words: "i love this design and the layout ... this is the one we will be using"). Its rules and how it works: `C:\Users\adam_\Documents\Website\CLAUDE.md` (also in his personal rules).

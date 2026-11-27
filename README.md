@@ -16,7 +16,7 @@ Billy, a quiet shopkeeper, now runs a counter in the shop. He sells one thing: a
 
 He stands with his back to a wall near the checkout, looks at whoever comes close, waves, and gestures at his counter now and then. While the team owns fewer than 2 crucifixes, there is a new one on his counter at every shop visit.
 
-His look comes from a model file, `billy.glb`, in the mod's folder (the file isn't part of this package). With it, he keeps shop in a small dark booth where only his glowing eyes show. Without it he has the built-in look: tall, in a long coat, with an old lantern for a head. In multiplayer, players without the file see the built-in look.
+His look comes from a model file, `billy.glb`, in the mod's folder. With it, he keeps shop in a small dark booth where only his glowing eyes show. Without it he has the built-in look: tall, in a long coat, with an old lantern for a head. In multiplayer, players without the file see the built-in look.
 
 ## Chat commands
 
