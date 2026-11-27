@@ -4,13 +4,10 @@ Started 2026-11-18 at Adam's request ("a mod for REPO, for Gale / BepInEx, that 
 crucifix that banishes level 1-2 enemies and stuns level 3 ones, with a really cool animation and VFX").
 Adam's global rules (`~/.claude/CLAUDE.md`) apply; this file holds what's specific to this mod.
 
-**New session? Start here**: 1.0.0 is done (self-tested 22/22, not published). **1.1.0 = Billy** on branch
-`billy-model` (not pushed, not merged into `main`): the keeper renamed Billy, his look from a model file, a dark booth
-where only his eyes show, DOORS sounds and radio music, the DOORS-style crucifix effect (red crack-and-shatter on
-level 3). Last self-test 23/23. **Adam tested it in game (2026-11-26): booth, sounds and the level 3 timing all good.**
-Next is the **release** (on hexium.gg + GitHub, not Thunderstore), on hold until he picks it up: see "Release plan" in
-Open. The hand-off prompt and screenshots are in `handoff\` (git-ignored). Read Status and Open below, then ask
-Adam what's next. Work on this PC (REPO and Gale live here).
+**New session? Start here**: **1.1.0 = Billy, released 2026-11-27** on hexium.gg
+(repo.hexium.gg/mods/Adamko_10/Billy) and GitHub (github.com/Adamko-10/Billy). `billy-model` merged into `main`.
+Multiplayer still untested. Read Status and Open below, then ask Adam what's next.
+Work on this PC (REPO and Gale live here).
 
 ## Decisions (Adam, 2026-11-18)
 - **No Jeff**: Jeff is DOORS' character (LSPLASH). We use our **own** shopkeeper instead; Adam picked the
@@ -194,13 +191,9 @@ Adam what's next. Work on this PC (REPO and Gale live here).
   and Gale expect).
 
 ## Open / ideas
-- **Release plan (Adam, 2026-11-26)**: on **hexium.gg + GitHub, no Thunderstore** (his words: "hexium +github, no
-  thunderstpre"; he named the site hexium.gg). **Claude does the hexium.gg upload in his Chrome** (he signs in;
-  Claude fills the form and checks with him before Submit). **On hold** until he picks it up; two things first, both
-  "later" in his words:
-  - **A multiplayer test** with a second player ("later").
-  - Then, at release: merge `billy-model` into `main`, check hexium.gg's upload format, make the public GitHub repo, tag `v1.1.0` with a players' changelog, package with `tools\package.ps1`. Version stays 1.1.0 (1.0.0
-    was never published) unless he says otherwise.
+- **1.1.0 released (2026-11-27)**: published on hexium.gg (repo.hexium.gg/mods/Adamko_10/Billy, team Adamko_10) and
+  GitHub (github.com/Adamko-10/Billy, tag `v1.1.0`, release with zip and players' changelog). `billy-model` merged
+  into `main`. No Thunderstore. Multiplayer still untested.
 - Older: publishing was going to be Thunderstore; **2026-11-20, asked after 1.0.0: "Not yet"**.
 - Maybe later: a sign over the counter, a voice line or two, the keeper reacting when the crucifix is bought.
 - 2026-11-21, earlier the same day: a session first declined the Billy model (a DOORS character from Sketchfab) and
