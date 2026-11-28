@@ -1,5 +1,7 @@
 # Jeff
 
+**Formerly Billy.** Older releases and references may still use the original name.
+
 Jeff, a quiet shopkeeper, now runs a counter in the shop. He sells one thing: a **crucifix**.
 
 ## The crucifix
@@ -46,4 +48,8 @@ Everyone in the lobby needs the mod. The host decides what happens; everyone see
 
 ## Credits
 
-Everything in this package (the counter, the built-in look, the crucifix, the effects, the built-in sounds) is made in code for this mod. Needs [REPOLib](https://thunderstore.io/c/repo/p/Zehs/REPOLib/).
+- Jeff and the shopkeeper concept come from [DOORS on Roblox](https://www.roblox.com/games/6516141723/DOORS) by **LSPLASH**.
+- Optional 3D model: [Jeff New Model textured and rigged (Roblox Doors)](https://sketchfab.com/3d-models/jeff-new-model-textured-and-riggedroblox-doors-8ae06e654faf44008ee91faaa594b64b) by **alessio.fnf.bf**, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- The counter, built-in look, crucifix, effects, and built-in sounds were made for this mod.
+
+Needs [REPOLib](https://thunderstore.io/c/repo/p/Zehs/REPOLib/).
